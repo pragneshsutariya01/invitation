@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>એડમિન પેનલ - SuSoft લગ્ન કંકોત્રી મેનેજર</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚙️</text></svg>">
+  <link rel="stylesheet" href="css/admin.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ADMIN NAVBAR -->
+  <header class="admin-navbar">
+    <div class="brand-wrap">
+      <span class="brand-logo">🪔</span>
+      <div class="brand-text">
+        <h1>SuSoft કંકોત્રી એડમિન</h1>
+        <p>ગુજરાતી ડિજિટલ કંકોત્રી મેનેજમેન્ટ સિસ્ટમ</p>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="btn btn-secondary btn-sm" onclick="restoreOriginalKankotri()" title="અસલ કૌશિક-અંકિતા કંકોત્રી પુનઃસ્થાપિત કરો">🔄 અસલ કંકોત્રી રિસ્ટોર કરો</button>
+      <button class="btn btn-accent btn-sm" onclick="openCreateModal()">+ નવું લગ્ન ઉમેરો</button>
+      <a href="index.html" target="_blank" class="btn btn-secondary btn-sm">વેબસાઇટ જુઓ ↗</a>
+    </div>
+  </header>
+
+  <div class="admin-main">
+    
+    <!-- METRICS DASHBOARD -->
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-info">
+          <h3>કુલ કંકોત્રીઓ</h3>
+          <div class="count" id="metricTotal">0</div>
+        </div>
+        <div class="metric-icon">📑</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-info">
+          <h3>પ્રસિદ્ધ (Live)</h3>
+          <div class="count" id="metricPublished">0</div>
+        </div>
+        <div class="metric-icon">🟢</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-info">
+          <h3>મુસદ્દો (Drafts)</h3>
+          <div class="count" id="metricDraft">0</div>
+        </div>
+        <div class="metric-icon">🟡</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-info">
+          <h3>આર્કાઇવ</h3>
+          <div class="count" id="metricArchived">0</div>
+        </div>
+        <div class="metric-icon">📦</div>
+      </div>
+    </section>
+
+    <!-- WEDDINGS SECTION HEADER -->
+    <div class="section-top">
+      <h2 class="section-title">બધાં લગ્નોની યાદી (Marriage Invitations)</h2>
+      <button class="btn btn-primary" onclick="openCreateModal()">+ નવી કંકોત્રી બનાવો</button>
+    </div>
+
+    <!-- WEDDINGS LIST CONTAINER -->
+    <section class="wedding-list" id="weddingsList">
+      <!-- Injected dynamically via admin.js -->
+    </section>
+
+  </div>
+
+  <!-- WEDDING CREATE / EDIT MODAL -->
+  <div class="modal-overlay" id="weddingModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modalTitle">નવી કંકોત્રી બનાવો</h2>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveWeddingForm(event)" style="background: #800020; font-weight: 700; cursor: pointer;">💾 સાચવો (Save)</button>
+          <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+      </div>
+
+      <form id="weddingForm" novalidate onsubmit="saveWeddingForm(event)" style="display: flex; flex-direction: column; height: 100%; min-height: 0; flex: 1;">
+        <div class="modal-body" style="flex: 1; overflow-y: auto;">
+          
+          <!-- SCAN PHYSICAL KANKOTRI PHOTO / PDF AUTO-PARSER BANNER -->
+          <div style="background: linear-gradient(135deg, #fdf2f4 0%, #fff1f2 100%); border: 2px dashed #fb7185; border-radius: 12px; padding: 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+            <div>
+              <strong style="color: #9f1239; font-size: 1.05rem; display: block; margin-bottom: 4px;">⚡ ૧-ક્લિક ઓટોમેટિક કંકોત્રી બનાવો (PDF અથવા ફોટો અપલોડ)</strong>
+              <div style="font-size: 0.85rem; color: #4c0519;">તમારી અસલ છાપેલી કંકોત્રીનો ફોટો (JPG, PNG) અથવા PDF અપલોડ કરો. વર-કન્યા, માતા-પિતા, પ્રસંગો, પરિવારજનો બધું જ આપોઆપ સેટ થઈ જશે!</div>
+            </div>
+            <label class="btn btn-primary" style="cursor: pointer; margin-bottom: 0; padding: 10px 20px; font-weight: 700;">
+              📂 PDF / ફોટો અપલોડ કરો (Auto Fill)
+              <input type="file" accept="image/*,application/pdf" style="display: none;" onchange="handleSmartKankotriUpload(this)">
+            </label>
+          </div>
+          <div id="ocrStatusMsg" style="display: none; padding: 12px 16px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 0.95rem; margin-bottom: 14px; font-weight: 600;"></div>
+
+          <!-- TABS -->
+          <div class="tabs-header">
+            <button type="button" class="tab-btn active" data-tab="tabBasic">૧. પ્રાથમિક વિગત</button>
+            <button type="button" class="tab-btn" data-tab="tabCouple">૨. વર-કન્યા</button>
+            <button type="button" class="tab-btn" data-tab="tabFamily">૩. પરિવારજનો</button>
+            <button type="button" class="tab-btn" data-tab="tabEvents">૪. લગ્ન પ્રસંગો</button>
+            <button type="button" class="tab-btn" data-tab="tabVenue">૫. સ્થળ & સંગીત</button>
+          </div>
+
+          <!-- TAB 1: BASIC & THEME -->
+          <div class="tab-content active" id="tabBasic">
+            <div class="form-row">
+              <div class="form-group">
+                <label>કંકોત્રીનું શીર્ષક (Title)</label>
+                <input type="text" id="inputTitle" placeholder="દા.ત. પ્રતિક અને રીનાના શુભ લગ્ન" onblur="autoSuggestGujarati('inputTitle')">
+              </div>
+              <div class="form-group">
+                <label>Unique URL Slug (અંગ્રેજી અક્ષરો અને હાઇફન)</label>
+                <input type="text" id="inputSlug" placeholder="દા.ત. pratik-rina">
+                <div class="help-text">લિંક બનશે: .../wedding/pratik-rina</div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>ગુજરાતી થીમ પસંદ કરો (Theme)</label>
+                <select id="inputTheme">
+                  <option value="theme-maroon">૧. Traditional Maroon and Gold (પરંપરાગત મરૂન)</option>
+                  <option value="theme-royal-red">૨. Royal Red and Gold (રોયલ લાલ)</option>
+                  <option value="theme-pink">૩. Floral Pink (ફ્લોરલ ગુલાબી)</option>
+                  <option value="theme-ivory">૪. Ivory and Gold (આઇવરી & ગોલ્ડ)</option>
+                  <option value="theme-green">૫. Royal Green (રાજવી લીલો)</option>
+                  <option value="theme-minimal">૬. Modern Minimal (આધુનિક મિનિમલ)</option>
+                  <option value="theme-gujarati">૭. Gujarati Traditional (ગુજરાતી દેશી)</option>
+                  <option value="theme-dark">૮. Premium Dark Theme (પ્રીમિયમ ડાર્ક)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>કોના પક્ષ તરફથી કંકોત્રી છે? (Invitation Side)</label>
+                <select id="inputInvitationSide">
+                  <option value="groom">વરપક્ષ (Groom Side - પ્રથમ વરરાજા દર્શાવો)</option>
+                  <option value="bride">કન્યાપક્ષ (Bride Side - પ્રથમ કન્યા દર્શાવો)</option>
+                </select>
+                <div class="help-text">💡 જો વરપક્ષ પસંદ કરશો તો પ્રથમ વરરાજા આવશે, કન્યાપક્ષ પસંદ કરશો તો પ્રથમ કન્યા આવશે.</div>
+              </div>
+              <div class="form-group">
+                <label>Status (સ્થિતિ)</label>
+                <select id="inputStatus">
+                  <option value="published">પ્રસિદ્ધ (Published - Live)</option>
+                  <option value="draft">મુસદ્દો (Draft - ખાનગી)</option>
+                  <option value="archived">આર્કાઇવ (Archived)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>પ્રારંભિક શ્લોક / મંત્ર (Opening Quote)</label>
+              <textarea id="inputOpeningQuote" rows="3" placeholder="॥ શ્રી ગણેશાય નમઃ ॥&#10;વક્રતુંડ મહાકાય..." onblur="autoSuggestGujarati('inputOpeningQuote')"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>મુખ્ય આમંત્રણ સંદેશો (Main Gujarati Invitation Message)</label>
+              <textarea id="inputMainMessage" rows="4" placeholder="સ્નેહી શ્રી, પરમ કૃપાળુ પરમાત્માની અસીમ કૃપાથી..." onblur="autoSuggestGujarati('inputMainMessage')"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>આશીર્વાદ અને આભાર સંદેશો (Closing Message)</label>
+              <textarea id="inputClosingMessage" rows="2" placeholder="આપની ઉપસ્થિતિ અને આશીર્વાદ અમારા માટે અમૂલ્ય છે. લિ. પરિવાર..." onblur="autoSuggestGujarati('inputClosingMessage')"></textarea>
+            </div>
+          </div>
+
+          <!-- TAB 2: COUPLE DETAILS & PHOTOS -->
+          <div class="tab-content" id="tabCouple">
+            <div class="form-row">
+              <div class="form-group">
+                <label>વરરાજાનું ટૂંકું નામ (Groom Name)</label>
+                <input type="text" id="inputGroomName" placeholder="ચિ. પ્રતિક / Darshan" onblur="autoSuggestGujarati('inputGroomName')">
+                <div class="help-text">💡 English ટાઈપ કરીને બહાર ક્લિક કરશો એટલે આપમેળે ગુજરાતી સુઝાવ મળશે.</div>
+              </div>
+              <div class="form-group">
+                <label>વરરાજાનું પૂરું નામ & માતાપિતાનું નામ</label>
+                <input type="text" id="inputGroomFullName" placeholder="ચિરંજીવી પ્રતિકકુમાર હસમુખભાઈ પટેલ" onblur="autoSuggestGujarati('inputGroomFullName')">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>વરરાજાનો ફોટો (Gallery / File માંથી પસંદ કરો અથવા URL)</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="inputGroomPhoto" placeholder="ફોટો URL અથવા નીચેથી ફોટો પસંદ કરો...">
+                <label class="btn btn-secondary btn-sm" style="cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                  📁 Browse
+                  <input type="file" accept="image/*" style="display: none;" onchange="handleFileSelect(this, 'inputGroomPhoto', 'previewGroomPhoto')">
+                </label>
+              </div>
+              <img id="previewGroomPhoto" src="" alt="Groom Preview" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-top: 8px; display: none; border: 2px solid var(--admin-accent);">
+            </div>
+
+            <hr style="border: none; border-top: 1px dashed var(--admin-border); margin: 16px 0;">
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>કન્યાનું ટૂંકું નામ (Bride Name)</label>
+                <input type="text" id="inputBrideName" placeholder="અ.સૌ. રીના / Dhruvika" onblur="autoSuggestGujarati('inputBrideName')">
+              </div>
+              <div class="form-group">
+                <label>કન્યાનું પૂરું નામ & માતાપિતાનું નામ</label>
+                <input type="text" id="inputBrideFullName" placeholder="અખંડ સૌભાગ્યકાંક્ષિણી રીનાકુમારી રમેશભાઈ" onblur="autoSuggestGujarati('inputBrideFullName')">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>કન્યાનો ફોટો (Gallery / File માંથી પસંદ કરો અથવા URL)</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="inputBridePhoto" placeholder="ફોટો URL અથવા નીચેથી ફોટો પસંદ કરો...">
+                <label class="btn btn-secondary btn-sm" style="cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                  📁 Browse
+                  <input type="file" accept="image/*" style="display: none;" onchange="handleFileSelect(this, 'inputBridePhoto', 'previewBridePhoto')">
+                </label>
+              </div>
+              <img id="previewBridePhoto" src="" alt="Bride Preview" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-top: 8px; display: none; border: 2px solid var(--admin-accent);">
+            </div>
+
+            <hr style="border: none; border-top: 1px dashed var(--admin-border); margin: 16px 0;">
+
+            <div class="form-group">
+              <label>નવદંપતીનો મોટો ફોટો (Couple Main Photo - Gallery / Browse)</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="inputCouplePhoto" placeholder="ફોટો URL અથવા Browse બટનથી ફોટો પસંદ કરો...">
+                <label class="btn btn-secondary btn-sm" style="cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                  📁 Browse
+                  <input type="file" accept="image/*" style="display: none;" onchange="handleFileSelect(this, 'inputCouplePhoto', 'previewCouplePhoto')">
+                </label>
+              </div>
+              <img id="previewCouplePhoto" src="" alt="Couple Preview" style="max-height: 140px; border-radius: 8px; margin-top: 8px; display: none; border: 1px solid var(--admin-border);">
+            </div>
+          </div>
+
+          <!-- TAB 3: FAMILY REPEATER -->
+          <div class="tab-content" id="tabFamily">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <div>
+                <label style="font-weight: 700; color: var(--admin-primary); font-size: 1.05rem;">પરિવારજનો / પક્ષની યાદી</label>
+                <div class="help-text">💡 જેમકે: સ્નેહાધીન, દર્શનાભિલાષી, મોસાળ પક્ષ, ભાણેજ પક્ષ - દરેક કેટેગરીમાં તમે ૧૦-૨૦ નામો દાખલ કરી શકો છો.</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addFamilyRow()">+ નવો પક્ષ/ગ્રૂપ ઉમેરો</button>
+            </div>
+            <div id="familyRepeater">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- TAB 4: EVENTS REPEATER -->
+          <div class="tab-content" id="tabEvents">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <label style="font-weight: 700; color: var(--admin-primary);">લગ્નના મંગલ પ્રસંગો</label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addEventRow()">+ નવો પ્રસંગ ઉમેરો</button>
+            </div>
+            <div id="eventsRepeater">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <!-- TAB 5: VENUE, MAPS & AUDIO -->
+          <div class="tab-content" id="tabVenue">
+            <div class="form-row">
+              <div class="form-group">
+                <label>મુખ્ય લગ્ન સ્થળનું નામ (Venue Name)</label>
+                <input type="text" id="inputVenueName" placeholder="દા.ત. શ્રી શિવમ પાર્ટી પ્લોટ" onblur="autoSuggestGujarati('inputVenueName')">
+              </div>
+              <div class="form-group">
+                <label>લગ્નની મુખ્ય તારીખ & સમય (Countdown હેતુ માટે)</label>
+                <input type="datetime-local" id="inputWeddingDate">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>સંપૂર્ણ સરનામું (Full Address)</label>
+              <textarea id="inputVenueAddress" rows="2" placeholder="એસ. જી. હાઇવે, સાયન્સ સિટી પાસે, અમદાવાદ..." onblur="autoSuggestGujarati('inputVenueAddress')"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>Google Maps લિંક (Google Maps URL)</label>
+              <input type="url" id="inputGoogleMapsUrl" placeholder="https://maps.google.com/?q=...">
+            </div>
+
+            <div class="form-row" style="margin-top: 14px;">
+              <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="inputCountdownEnabled" style="width: auto;">
+                  <span>કાઉન્ટડાઉન ઘડિયાળ ચાલુ રાખવી (Enable Countdown)</span>
+                </label>
+              </div>
+              <div class="form-group">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="inputMusicEnabled" style="width: auto;">
+                  <span>બેકગ્રાઉન્ડ સંગીત ચાલુ રાખવું (Enable Background Music)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>બેકગ્રાઉન્ડ શરણાઈ / સંગીત ઓડિયો (Browse File Manager અથવા Link)</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="inputMusicUrl" placeholder="ઓડિયો લિંક અથવા Browse બટનથી ફાઈલ પસંદ કરો...">
+                <label class="btn btn-secondary btn-sm" style="cursor: pointer; white-space: nowrap; margin-bottom: 0;">
+                  🎵 Browse Audio
+                  <input type="file" accept="audio/*" style="display: none;" onchange="handleAudioFileSelect(this, 'inputMusicUrl')">
+                </label>
+              </div>
+              <div class="help-text">💡 તમે તમારા મોબાઈલ/કમ્પ્યુટરના File Manager માંથી કોઈપણ MP3 ગીત પસંદ કરી શકો છો.</div>
+            </div>
+
+            <!-- HD PHOTO GALLERY UPLOAD -->
+            <hr style="border: none; border-top: 1px dashed var(--admin-border); margin: 20px 0;">
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <label style="font-weight: 700; color: var(--admin-primary); margin-bottom: 0;">📸 સ્મૃતિ મંજૂષા (Full HD Photo Gallery)</label>
+                <label class="btn btn-primary btn-sm" style="cursor: pointer; margin-bottom: 0;">
+                  + ગેલેરી ફોટો ઉમેરો (Browse)
+                  <input type="file" accept="image/*" multiple style="display: none;" onchange="handleGalleryUpload(this)">
+                </label>
+              </div>
+              <div id="galleryAdminPreview" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                <!-- Gallery images rendered here -->
+              </div>
+              <div class="help-text">💡 તમે એક સાથે ૫-૧૦ Full HD ફોટો પસંદ કરી શકો છો. કંકોત્રીમાં સુંદર લાઈટબોક્સ સાથે પ્રદર્શિત થશે.</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="modal-footer" style="position: sticky; bottom: 0; background: #fff; z-index: 10; border-top: 2px solid #e2e8f0; box-shadow: 0 -4px 10px rgba(0,0,0,0.05); padding: 14px 24px;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">રદ કરો</button>
+          <button type="button" class="btn btn-primary" onclick="saveWeddingForm(event)" style="padding: 12px 28px; font-size: 1.05rem; font-weight: 800; background: #800020; color: #fff; cursor: pointer;">💾 સાચવો (Save Wedding)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR CODE MODAL -->
+  <div class="modal-overlay" id="qrModal">
+    <div class="modal-box" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2 id="qrWeddingTitle">QR કોડ</h2>
+        <button class="modal-close" onclick="closeQrModal()">&times;</button>
+      </div>
+      <div class="modal-body qr-display-box">
+        <div class="qr-code-img">
+          <img id="qrCodeImg" src="" alt="QR Code">
+        </div>
+        <p style="font-size: 0.85rem; color: #475569; word-break: break-all;" id="qrTargetUrl"></p>
+        <div style="margin-top: 16px; display: flex; gap: 10px; justify-content: center;">
+          <a id="btnDownloadQr" href="" target="_blank" class="btn btn-primary btn-sm">ડાઉનલોડ કરો (PNG)</a>
+          <button class="btn btn-secondary btn-sm" onclick="closeQrModal()">બંધ કરો</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEWER TRACKING MODAL -->
+  <div class="modal-overlay" id="viewersModal">
+    <div class="modal-box" style="max-width: 520px;">
+      <div class="modal-header">
+        <h2 id="viewersModalTitle">કોણે કંકોત્રી જોઈ? (Visitor Tracking)</h2>
+        <button class="modal-close" onclick="closeViewersModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background: #fdf2f4; border: 1px solid #fecdd3; border-radius: 8px; padding: 12px; margin-bottom: 14px;">
+          <h4 style="color: var(--admin-primary); margin-bottom: 4px;">📊 કુલ ઓપન કાઉન્ટ: <span id="viewersCountTotal" style="font-size: 1.3rem; font-weight: 800;">0</span> વખત</h4>
+          <p style="font-size: 0.82rem; color: #64748b;">WhatsApp પર મોકલતી વખતે લિંકના અંતે <code style="background:#fff; padding:2px 4px; border-radius:4px;">&to=મહેમાનનું_નામ</code> ઉમેરી શકો છો જેથી કોણે ખોલી તે ખબર પડે.</p>
+        </div>
+        <div style="max-height: 280px; overflow-y: auto;" id="viewersHistoryList">
+          <!-- Injected via admin.js -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" onclick="closeViewersModal()">બંધ કરો</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OCR PREVIEW DIALOG -->
+  <div class="modal-overlay" id="ocrResultModal">
+    <div class="modal-box" style="max-width: 600px;">
+      <div class="modal-header">
+        <h2>📄 કંકોત્રીમાંથી વંચાયેલ નામો & લખાણ</h2>
+        <button class="modal-close" onclick="closeOcrModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">આ લખાણમાંથી તમે જે નામો પરિવાર કે પ્રસંગમાં મૂકવા માંગો છો તે સીધા કોપી કરી શકો છો:</p>
+        <textarea id="ocrExtractedText" rows="10" style="width: 100%; font-family: inherit; font-size: 0.95rem; line-height: 1.6; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px;"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeOcrModal()">બંધ કરો</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="applyOcrToFamily()">પરિવારજનોમાં ઉમેરો ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

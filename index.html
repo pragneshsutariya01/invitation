@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  
+  <!-- SEO and Social Media Meta Tags (Open Graph & Twitter Cards) -->
+  <title>શુભ લગ્ન કંકોત્રી | SuSoft Digital Gujarati Marriage Invitation</title>
+  <meta name="description" content="શુભ લગ્ન પ્રસંગે આપને અને આપના પરિવારને હાર્દિક આમંત્રણ. અમારી ડિજિટલ કંકોત્રી જુઓ.">
+  <meta property="og:title" content="શુભ લગ્ન કંકોત્રી">
+  <meta property="og:description" content="શુભ લગ્ન પ્રસંગે આપને અને આપના પરિવારને હાર્દિક આમંત્રણ.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪔</text></svg>">
+
+  <!-- Core Stylesheet -->
+  <link rel="stylesheet" href="css/invitation.css">
+</head>
+<body class="theme-maroon">
+
+  <!-- Floating Falling Petals -->
+  <div class="petals-container" id="petalsContainer"></div>
+
+  <!-- SECTION 1: OPENING ENVELOPE / KANKOTRI POPUP -->
+  <div class="envelope-overlay" id="envelopeOverlay">
+    <div class="envelope-card">
+      <div class="ganesha-icon">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Stylized Traditional Ganesha Vector -->
+          <circle cx="50" cy="50" r="46" stroke="var(--accent-gold)" stroke-width="2.5" fill="none"/>
+          <path d="M50 18 C46 26, 42 36, 42 46 C42 56, 48 64, 50 72 C52 64, 58 56, 58 46 C58 36, 54 26, 50 18 Z" fill="var(--accent-gold-dark)"/>
+          <path d="M46 34 C36 34, 28 42, 28 52 C28 60, 36 68, 44 68 C47 68, 46 62, 42 62 C38 62, 34 58, 34 52 C34 46, 40 40, 46 40 Z" fill="var(--accent-gold)"/>
+          <circle cx="50" cy="24" r="3" fill="#b80000"/>
+          <path d="M54 36 C64 36, 72 44, 72 54 C72 66, 58 76, 50 82" stroke="var(--accent-gold)" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <h1 class="opening-title" id="envelopeTitle">શુભ લગ્ન કંકોત્રી</h1>
+      <div class="shloka-text" id="envelopeQuote">
+॥ શ્રી ગણેશાય નમઃ ॥
+વક્રતુંડ મહાકાય સૂર્યકોટિ સમપ્રભ ।
+નિર્વિઘ્નં કુરુ મે દેવ સર્વકાર્યેષુ સર્વદા ॥
+      </div>
+
+      <button class="btn-open-kankotri" id="btnOpenKankotri">
+        <span>કંકોત્રી ખોલો</span>
+        <span>📜</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN MOBILE VIEWPORT INVITATION -->
+  <main class="mobile-viewport" id="invitationContainer">
+    
+    <!-- Top Ornamental Border -->
+    <div class="gujarati-motif-border"></div>
+
+    <div class="invitation-section">
+
+      <!-- SECTION 2: COUPLE & MAIN INVITATION CARD -->
+      <section class="wedding-card">
+        <div style="text-align: center;">
+          <div class="section-badge">॥ શ્રી ગણેશાય નમઃ ॥</div>
+          <h2 class="card-title">શુભ લગ્ન આમંત્રણ</h2>
+        </div>
+
+        <div class="couple-container">
+          <div class="couple-photos-wrapper" id="couplePhotosWrapper">
+            <!-- Groom -->
+            <div class="person-card" id="cardGroom">
+              <div class="person-img-wrap">
+                <img id="groomPhoto" src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=400&q=80" alt="વરરાજા" />
+              </div>
+              <div class="person-title" id="groomName">ચિ. વરરાજા</div>
+              <div class="person-subtitle" id="groomFullName">સપુત્ર</div>
+            </div>
+
+            <div class="couple-wed-symbol" id="coupleWedSymbol">♥</div>
+
+            <!-- Bride -->
+            <div class="person-card" id="cardBride">
+              <div class="person-img-wrap">
+                <img id="bridePhoto" src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=400&q=80" alt="કન્યા" />
+              </div>
+              <div class="person-title" id="brideName">અ.સૌ. કન્યા</div>
+              <div class="person-subtitle" id="brideFullName">સુપુત્રી</div>
+            </div>
+          </div>
+
+          <!-- Optional Large Couple Photo -->
+          <div class="couple-main-photo" id="coupleMainPhotoWrap">
+            <img id="couplePhoto" src="" alt="નવદંપતી" />
+          </div>
+
+          <!-- Main Gujarati Message -->
+          <div class="invitation-quote-box" id="mainInvitationMessage">
+            સ્નેહી શ્રી, પરમ કૃપાળુ પરમાત્માની અસીમ કૃપાથી અમારા પરિવારમાં શુભ લગ્ન ઉત્સવ નિર્ધારેલ છે...
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: FAMILY DETAILS -->
+      <section class="wedding-card" id="familySectionCard">
+        <h3 class="card-title">પરિવારજનો</h3>
+        <div class="family-grid" id="familyList">
+          <!-- Dynamic family items injected here -->
+        </div>
+      </section>
+
+      <!-- SECTION 4: WEDDING EVENTS TIMELINE -->
+      <section class="wedding-card">
+        <h3 class="card-title">લગ્ન પ્રસંગોની રૂપરેખા</h3>
+        <div class="events-timeline" id="eventsList">
+          <!-- Dynamic events injected here -->
+        </div>
+      </section>
+
+      <!-- SECTION 5: VENUE & GOOGLE MAPS -->
+      <section class="wedding-card">
+        <h3 class="card-title">॥ શુભ સ્થળ ॥</h3>
+        <div class="venue-box">
+          <div class="venue-name" id="venueName">શુભ લગ્ન સ્થળ</div>
+          <div class="venue-address" id="venueAddress">મુ. બોડીયા, તા. લીંબડી, જી. સુરેન્દ્રનગર</div>
+          <div id="shubhSthalGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; text-align: left;">
+            <div style="background: rgba(255,255,255,0.8); border: 1px solid rgba(212,175,55,0.4); border-radius: 10px; padding: 14px;">
+              <h4 style="color: var(--accent-gold-dark); margin-bottom: 6px; text-align: center; font-size: 1rem;">॥ શુભ સ્થળ ॥</h4>
+              <div style="font-size: 0.9rem; line-height: 1.6; color: var(--text-primary); white-space: pre-line;" id="shubhSthalGroom">
+                શ્રી વાસુદેવભાઈ ગંગારામભાઈ સુતરીયા
+                અ.સૌ. ભગવતીબેન વાસુદેવભાઈ સુતરીયા
+                ૧૮૯, મનમંદિર સોસાયટી, પોકેટ સ્ટોરની બાજુમાં,
+                છાપરાભાઠા રોડ, અમરોલી, સુરત.
+                Mo. 98254 12632, 63522 25744
+              </div>
+            </div>
+            <div style="background: rgba(255,255,255,0.8); border: 1px solid rgba(212,175,55,0.4); border-radius: 10px; padding: 14px;">
+              <h4 style="color: var(--accent-gold-dark); margin-bottom: 6px; text-align: center; font-size: 1rem;">॥ શુભ લગ્ન સ્થળ ॥</h4>
+              <div style="font-size: 0.9rem; line-height: 1.6; color: var(--text-primary); white-space: pre-line;" id="shubhSthalBride">
+                શ્રી બળદેવભાઈ કાનજીભાઈ ભાલાળા
+                અ.સૌ. ગાયત્રીબેન બળદેવભાઈ ભાલાળા
+                મુ. બોડીયા તા. લીંબડી જી. સુરેન્દ્રનગર
+              </div>
+            </div>
+          </div>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn-maps" id="mapsBtn" style="margin-top: 16px;">
+            <svg style="width: 20px; height: 20px; fill: currentColor;" viewBox="0 0 24 24">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+            </svg>
+            <span>સ્થળ જોવા માટે અહીં ક્લિક કરો</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- SECTION 6: COUNTDOWN TIMER -->
+      <section class="wedding-card" id="countdownSection" style="display: none;">
+        <h3 class="card-title">મંગલ મુહૂર્ત માટે બાકી સમય</h3>
+        <div class="countdown-grid">
+          <div class="countdown-box">
+            <div class="countdown-number" id="countDays">૦</div>
+            <div class="countdown-label">દિવસ</div>
+          </div>
+          <div class="countdown-box">
+            <div class="countdown-number" id="countHours">૦</div>
+            <div class="countdown-label">કલાક</div>
+          </div>
+          <div class="countdown-box">
+            <div class="countdown-number" id="countMins">૦</div>
+            <div class="countdown-label">મિનિટ</div>
+          </div>
+          <div class="countdown-box">
+            <div class="countdown-number" id="countSecs">૦</div>
+            <div class="countdown-label">સેકન્ડ</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7: PHOTO GALLERY -->
+      <section class="wedding-card" id="gallerySection" style="display: none;">
+        <h3 class="card-title">સ્મૃતિ મંજૂષા (Photo Gallery)</h3>
+        <div class="gallery-grid" id="galleryGrid">
+          <!-- Gallery photos injected dynamically -->
+        </div>
+      </section>
+
+      <!-- SECTION 8: FINAL BLESSINGS & FOOTER -->
+      <footer class="invitation-footer">
+        <div class="footer-blessings">સ્નેહભર્યું આમંત્રણ</div>
+        <div class="footer-quote" id="closingMessage">
+          આપની ઉપસ્થિતિ અને આશીર્વાદ અમારા માટે અમૂલ્ય છે.
+        </div>
+        <div class="branding-text">
+          Digital Marriage Invitation powered by <strong>SuSoft</strong>
+        </div>
+      </footer>
+
+    </div>
+
+  </main>
+
+  <!-- FLOATING ACTIONS: MUSIC & WHATSAPP SHARE -->
+  <div class="floating-actions">
+    <button class="fab-btn" id="fabMusic" onclick="toggleAudio()" title="સંગીત ચાલુ / બંધ કરો">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+      </svg>
+    </button>
+    <button class="fab-btn whatsapp" id="fabWhatsapp" title="WhatsApp પર શેર કરો">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm.01 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24zm4.52 11.64c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.26-1.5-1.4-1.75-.15-.25-.02-.39.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.07s.89 2.4 1.02 2.57c.13.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.53.59.19 1.13.16 1.56.1.47-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.07-.12-.23-.19-.48-.32z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- LIGHTBOX IMAGE MODAL -->
+  <div class="lightbox-modal" id="lightboxModal" onclick="closeLightbox()">
+    <button class="lightbox-close">&times;</button>
+    <img class="lightbox-img" id="lightboxImg" src="" alt="મોટો ફોટો" />
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
