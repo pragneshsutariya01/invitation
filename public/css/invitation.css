@@ -1,0 +1,931 @@
+/* ==========================================================================
+   SuSoft Gujarati Marriage Invitation System - Master CSS
+   100% Gujarati Mobile-First Full-Screen Responsive Styling
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Tiro+Gujarati:ital@0;1&display=swap');
+
+:root {
+  /* Default Typography */
+  --font-gujarati: 'Noto Sans Gujarati', 'Tiro Gujarati', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  
+  /* Layout & Spacing */
+  --max-content-width: 540px;
+  --safe-padding: 16px;
+  --border-radius: 16px;
+  --transition-smooth: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.12);
+  --shadow-lg: 0 16px 40px rgba(0,0,0,0.18);
+
+  /* Theme Defaults (Overridden dynamically by active theme) */
+  --bg-primary: #590d22;
+  --bg-secondary: #800f2f;
+  --bg-card: rgba(255, 255, 255, 0.95);
+  --text-primary: #2b0914;
+  --text-muted: #5c3d46;
+  --accent-gold: #e5b95c;
+  --accent-gold-dark: #b8860b;
+  --accent-gradient: linear-gradient(135deg, #ffd700 0%, #d4af37 50%, #aa771c 100%);
+  --border-color: rgba(212, 175, 55, 0.4);
+}
+
+/* ==========================================================================
+   8 DISTINCT GUJARATI WEDDING THEMES
+   ========================================================================== */
+
+/* 1. Traditional Maroon and Gold (પરંપરાગત મરૂન & ગોલ્ડ) */
+.theme-maroon {
+  --bg-gradient: linear-gradient(180deg, #48020d 0%, #700d1d 35%, #8f1225 70%, #48020d 100%);
+  --bg-card: rgba(255, 253, 247, 0.96);
+  --text-primary: #38040b;
+  --text-muted: #6b262f;
+  --accent-gold: #f9d371;
+  --accent-gold-dark: #c59b27;
+  --accent-gradient: linear-gradient(135deg, #ffe082 0%, #d4af37 50%, #996515 100%);
+  --border-color: #d4af37;
+  --pattern-opacity: 0.12;
+}
+
+/* 2. Royal Red and Gold (રાજવી લાલ & ગોલ્ડ) */
+.theme-royal-red {
+  --bg-gradient: linear-gradient(180deg, #7a0000 0%, #990000 35%, #b30000 70%, #660000 100%);
+  --bg-card: rgba(255, 252, 245, 0.96);
+  --text-primary: #4a0000;
+  --text-muted: #752222;
+  --accent-gold: #ffd700;
+  --accent-gold-dark: #cc9900;
+  --accent-gradient: linear-gradient(135deg, #fff3a8 0%, #f1c40f 50%, #b78900 100%);
+  --border-color: #f1c40f;
+  --pattern-opacity: 0.14;
+}
+
+/* 3. Floral Pink (ફ્લોરલ ગુલાબી) */
+.theme-pink {
+  --bg-gradient: linear-gradient(180deg, #ffccd5 0%, #ffb3c1 35%, #ff8fa3 70%, #ffccd5 100%);
+  --bg-card: rgba(255, 255, 255, 0.96);
+  --text-primary: #590d22;
+  --text-muted: #800f2f;
+  --accent-gold: #d48166;
+  --accent-gold-dark: #a25239;
+  --accent-gradient: linear-gradient(135deg, #f7cad0 0%, #d48166 50%, #9d4edd 100%);
+  --border-color: #e5989b;
+  --pattern-opacity: 0.15;
+}
+
+/* 4. Ivory and Gold (આઇવરી & ગોલ્ડ) */
+.theme-ivory {
+  --bg-gradient: linear-gradient(180deg, #fefae0 0%, #faedcd 40%, #e9edc9 70%, #faedcd 100%);
+  --bg-card: rgba(255, 255, 255, 0.97);
+  --text-primary: #283618;
+  --text-muted: #606c38;
+  --accent-gold: #c29543;
+  --accent-gold-dark: #996e23;
+  --accent-gradient: linear-gradient(135deg, #faedcd 0%, #d4af37 60%, #b8860b 100%);
+  --border-color: #c29543;
+  --pattern-opacity: 0.10;
+}
+
+/* 5. Royal Green (રાજવી લીલો) */
+.theme-green {
+  --bg-gradient: linear-gradient(180deg, #082613 0%, #0d3b1e 35%, #155e30 70%, #082613 100%);
+  --bg-card: rgba(255, 254, 250, 0.96);
+  --text-primary: #0a2f18;
+  --text-muted: #1c5230;
+  --accent-gold: #e2ba59;
+  --accent-gold-dark: #b2882c;
+  --accent-gradient: linear-gradient(135deg, #f8df8d 0%, #d4af37 50%, #996515 100%);
+  --border-color: #d4af37;
+  --pattern-opacity: 0.12;
+}
+
+/* 6. Modern Minimal (આધુનિક મિનિમલ) */
+.theme-minimal {
+  --bg-gradient: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 50%, #dee2e6 100%);
+  --bg-card: rgba(255, 255, 255, 0.98);
+  --text-primary: #212529;
+  --text-muted: #495057;
+  --accent-gold: #6c757d;
+  --accent-gold-dark: #343a40;
+  --accent-gradient: linear-gradient(135deg, #adb5bd 0%, #6c757d 60%, #495057 100%);
+  --border-color: #ced4da;
+  --pattern-opacity: 0.05;
+}
+
+/* 7. Gujarati Traditional (ગુજરાતી પરંપરાગત બાંધણી/કેસરિયો) */
+.theme-gujarati {
+  --bg-gradient: linear-gradient(180deg, #8a1408 0%, #b8280f 30%, #e05318 65%, #8a1408 100%);
+  --bg-card: rgba(255, 253, 245, 0.97);
+  --text-primary: #4a0803;
+  --text-muted: #78180c;
+  --accent-gold: #ffbe0b;
+  --accent-gold-dark: #cc8e00;
+  --accent-gradient: linear-gradient(135deg, #ffe169 0%, #ffbe0b 50%, #fb5607 100%);
+  --border-color: #ffbe0b;
+  --pattern-opacity: 0.15;
+}
+
+/* 8. Premium Dark Theme (પ્રીમિયમ ડાર્ક અને ગોલ્ડ) */
+.theme-dark {
+  --bg-gradient: linear-gradient(180deg, #121212 0%, #1a1a24 35%, #232330 70%, #101018 100%);
+  --bg-card: rgba(28, 28, 38, 0.95);
+  --text-primary: #f0f0f5;
+  --text-muted: #b0b0c5;
+  --accent-gold: #e5c158;
+  --accent-gold-dark: #c49d28;
+  --accent-gradient: linear-gradient(135deg, #ffea85 0%, #d4af37 60%, #a37510 100%);
+  --border-color: #d4af37;
+  --pattern-opacity: 0.08;
+}
+
+/* ==========================================================================
+   RESET & MOBILE BASE STYLES
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  font-family: var(--font-gujarati);
+  font-size: 16px;
+  line-height: 1.6;
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background: var(--bg-gradient);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+/* Mobile full-screen container */
+.mobile-viewport {
+  width: 100%;
+  max-width: var(--max-content-width);
+  min-height: 100vh;
+  margin: 0 auto;
+  position: relative;
+  background: transparent;
+  box-shadow: 0 0 50px rgba(0,0,0,0.3);
+  overflow-x: hidden;
+  padding-bottom: 60px;
+}
+
+/* Traditional Gujarati Decorative Top Border */
+.gujarati-motif-border {
+  width: 100%;
+  height: 14px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--accent-gold),
+    var(--accent-gold) 10px,
+    var(--accent-gold-dark) 10px,
+    var(--accent-gold-dark) 20px
+  );
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* ==========================================================================
+   OPENING ENVELOPE / KANKOTRI POPUP
+   ========================================================================== */
+.envelope-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  background: var(--bg-gradient);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.8s ease;
+}
+
+.envelope-overlay.opened {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.envelope-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-card);
+  border: 3px double var(--border-color);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  animation: pulse-gentle 3s infinite ease-in-out;
+}
+
+@keyframes pulse-gentle {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+.ganesha-icon {
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 4px 8px rgba(212, 175, 55, 0.4));
+}
+
+.ganesha-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.opening-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--accent-gold-dark);
+  margin-bottom: 8px;
+  letter-spacing: 0.5px;
+}
+
+.shloka-text {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-muted);
+  white-space: pre-line;
+  margin-bottom: 24px;
+  font-weight: 500;
+}
+
+.btn-open-kankotri {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--accent-gradient);
+  color: #2b0914;
+  font-family: var(--font-gujarati);
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 14px 36px;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.45);
+  transition: var(--transition-smooth);
+}
+
+.btn-open-kankotri:hover, .btn-open-kankotri:active {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 8px 25px rgba(212, 175, 55, 0.6);
+}
+
+/* ==========================================================================
+   INVITATION HEADER & COUPLE SECTION
+   ========================================================================== */
+.invitation-section {
+  padding: 24px var(--safe-padding);
+}
+
+.wedding-card {
+  background: var(--bg-card);
+  border-radius: var(--border-radius);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  padding: 24px 20px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.wedding-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 5px;
+  background: var(--accent-gradient);
+}
+
+.section-badge {
+  display: inline-block;
+  padding: 4px 16px;
+  background: var(--accent-gradient);
+  color: #2b0914;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border-radius: 20px;
+  margin-bottom: 16px;
+  text-transform: uppercase;
+}
+
+.card-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent-gold-dark);
+  margin-bottom: 16px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.card-title::before, .card-title::after {
+  content: "♦";
+  color: var(--accent-gold);
+  font-size: 0.8em;
+}
+
+/* Couple Presentation */
+.couple-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+}
+
+.couple-photos-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.person-card {
+  flex: 1;
+  max-width: 160px;
+  text-align: center;
+}
+
+.person-img-wrap {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  border: 3px solid var(--accent-gold);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+  overflow: hidden;
+  background: #eee;
+}
+
+.person-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.person-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.person-subtitle {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.couple-wed-symbol {
+  font-size: 1.8rem;
+  color: var(--accent-gold-dark);
+  font-weight: bold;
+}
+
+.couple-main-photo {
+  width: 100%;
+  max-height: 380px;
+  border-radius: 12px;
+  border: 2px solid var(--border-color);
+  overflow: hidden;
+  margin: 16px 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.couple-main-photo img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.invitation-quote-box {
+  background: rgba(212, 175, 55, 0.08);
+  border-left: 4px solid var(--accent-gold);
+  padding: 14px 16px;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-primary);
+  margin-top: 14px;
+  text-align: justify;
+}
+
+/* ==========================================================================
+   FAMILY MEMBERS / PAKSH SECTION (Traditional Gujarati Kankotri Style)
+   ========================================================================== */
+.family-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.paksh-block {
+  text-align: center;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+  padding: 16px 14px;
+}
+
+.paksh-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 4px 18px;
+  margin-bottom: 6px;
+}
+
+.paksh-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--accent-gold-dark);
+  letter-spacing: 0.5px;
+}
+
+.paksh-motif {
+  color: var(--accent-gold);
+  font-weight: bold;
+}
+
+.family-village {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.paksh-names-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 14px;
+  text-align: center;
+}
+
+/* Side by Side Pair Container: Strict Row Alignment (No Up-Down height mismatch) */
+.paksh-pair-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.paksh-pair-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.paksh-pair-row.single-side {
+  grid-template-columns: 1fr;
+}
+
+/* Single clean box for Nimantrak (Address, Phone numbers, Names) */
+.nimantrak-single-box {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 10px;
+  padding: 14px 16px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+
+.nimantrak-line {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.7;
+  padding: 2px 0;
+}
+
+.paksh-name-item {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 8px 6px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.paksh-name-item.male {
+  border-left: 3px solid #b8860b;
+}
+
+.paksh-name-item.female {
+  border-right: 3px solid #e05318;
+}
+
+@media (max-width: 400px) {
+  .paksh-names-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.family-item {
+  display: flex;
+  flex-direction: column;
+  background: rgba(0,0,0,0.02);
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+.family-relation {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent-gold-dark);
+  margin-bottom: 4px;
+}
+
+.family-names {
+  font-size: 1rem;
+  color: var(--text-primary);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   WEDDING EVENTS TIMELINE SECTION
+   ========================================================================== */
+.events-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: relative;
+}
+
+.event-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  transition: transform 0.2s ease;
+}
+
+.event-card:active {
+  transform: scale(0.99);
+}
+
+.event-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed rgba(0,0,0,0.08);
+  padding-bottom: 10px;
+}
+
+.event-icon-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  color: #2b0914;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+}
+
+.event-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.event-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.event-detail-row svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--accent-gold-dark);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.event-desc {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin-top: 10px;
+  font-style: italic;
+  background: rgba(0,0,0,0.02);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+/* ==========================================================================
+   VENUE & GOOGLE MAPS NAVIGATION
+   ========================================================================== */
+.venue-box {
+  text-align: center;
+}
+
+.venue-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.venue-address {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+.btn-maps {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--accent-gradient);
+  color: #2b0914;
+  font-family: var(--font-gujarati);
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 12px 20px;
+  border-radius: 10px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.35);
+  transition: var(--transition-smooth);
+}
+
+.btn-maps:hover, .btn-maps:active {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(212, 175, 55, 0.5);
+}
+
+/* ==========================================================================
+   COUNTDOWN TIMER SECTION
+   ========================================================================== */
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.countdown-box {
+  background: var(--accent-gradient);
+  border-radius: 10px;
+  padding: 10px 4px;
+  text-align: center;
+  color: #2b0914;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+}
+
+.countdown-number {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-family: var(--font-serif);
+}
+
+.countdown-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   PHOTO GALLERY & LIGHTBOX
+   ========================================================================== */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.gallery-item {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  position: relative;
+  background: #222;
+}
+
+.gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.gallery-item:hover img {
+  transform: scale(1.05);
+}
+
+/* Lightbox Modal */
+.lightbox-modal {
+  position: fixed;
+  top: 0; left: 0; width: 100vw; height: 100vh;
+  background: rgba(0,0,0,0.95);
+  z-index: 10000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.lightbox-modal.active {
+  display: flex;
+}
+
+.lightbox-img {
+  max-width: 95%;
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 2px solid var(--accent-gold);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  color: #fff;
+  font-size: 2rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   FLOATING ACTION BUTTONS (MUSIC & WHATSAPP SHARE)
+   ========================================================================== */
+.floating-actions {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 1000;
+}
+
+.fab-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  color: #2b0914;
+  border: 2px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.fab-btn.whatsapp {
+  background: #25D366;
+  color: #fff;
+  border-color: #fff;
+}
+
+.fab-btn:hover, .fab-btn:active {
+  transform: scale(1.1);
+}
+
+.fab-btn svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* ==========================================================================
+   PETAL FALL ANIMATION (LIGHTWEIGHT CSS CANVAS/PARTICLES)
+   ========================================================================== */
+.petals-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 999;
+  overflow: hidden;
+}
+
+.petal {
+  position: absolute;
+  background: radial-gradient(circle, #ff8fa3 0%, #ff4d6d 70%);
+  border-radius: 150% 0 150% 0;
+  opacity: 0.7;
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-50px) rotate(0deg) scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(105vh) rotate(360deg) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* Footer & Blessings */
+.invitation-footer {
+  text-align: center;
+  padding: 30px var(--safe-padding) 40px;
+  color: var(--text-primary);
+}
+
+.footer-blessings {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--accent-gold-dark);
+  margin-bottom: 8px;
+}
+
+.footer-quote {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.branding-text {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 24px;
+  opacity: 0.8;
+}
+
+/* Responsive adjustment for small phones (320px) */
+@media (max-width: 360px) {
+  html, body {
+    font-size: 14.5px;
+  }
+  .person-img-wrap {
+    width: 95px;
+    height: 95px;
+  }
+  .envelope-card {
+    padding: 24px 16px;
+  }
+  .countdown-number {
+    font-size: 1.25rem;
+  }
+}

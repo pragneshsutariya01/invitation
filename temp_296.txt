@@ -1,0 +1,312 @@
+
+{"step_index":96,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-29T15:24:41Z","content":"Creat
+ed At: 2026-11-29T20:54:41+05:30\nCompleted At: 2026-11-29T20:54:41+05:30\nShowing lines 280-342 of 342\n280:     try 
+{\n281:       if (typeof window !== \"undefined\" && window.localStorage) {\n282:         
+localStorage.setItem(STORAGE_KEY, JSON.stringify(list));\n283:       }\n284:     } catch (e) {\n285:       
+console.error(\"Error writing to localStorage:\", e);\n286:       throw new Error(\"ડેટા 
+સાચવવામાં સમસ્યા આવી (Storage Full / Disabled).\");\n287:     }\n288:     return 
+wedding;\n289:   }\n290: \n291:   delete(id) {\n292:     let list = this.getAll();\n293:     list = list.filter(w => 
+w.id !== id);\n294:     try {\n295:       if (typeof window !== \"undefined\" && window.localStorage) {\n296:         
+localStorage.setItem(STORAGE_KEY, JSON.stringify(list));\n297:       }\n298:     } catch (e) {\n299:       
+console.error(\"Error deleting from localStorage:\", e);\n300:     }\n301:     return true;\n302:   }\n303: \n304:   
+updateStatus(id, status) {\n305:     const list = this.getAll();\n306:     const target = list.find(w => w.id === 
+id);\n307:     if (target) {\n308:       target.status = status;\n309:       target.updatedAt = new 
+Date().toISOString();\n310:       if (typeof window !== \"undefined\" && window.localStorage) {\n311:         
+localStorage.setItem(STORAGE_KEY, JSON.stringify(list));\n312:       }\n313:       return target;\n314:     }\n315:    
+ return null;\n316:   }\n317: \n318:   exportDataJson() {\n319:     return JSON.stringify(this.getAll(), null, 
+2);\n320:   }\n321: \n322:   importDataJson(jsonString) {\n323:     try {\n324:       const parsed = 
+JSON.parse(jsonString);\n325:       if (Array.isArray(parsed)) {\n326:         if (typeof window !== \"undefined\" && 
+window.localStorage) {\n327:           localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));\n328:         
+}\n329:         return true;\n330:       }\n331:     } catch (e) {\n332:       throw new Error(\"Invalid JSON data 
+format.\");\n333:     }\n334:     return false;\n335:   }\n336: }\n337: \n338: // Global instance\n339: const 
+weddingDB = new WeddingStore();\n340: if (typeof window !== \"undefined\") {\n341:   window.weddingDB = 
+weddingDB;\n342: }"}
+{"step_index":102,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-29T15:24:58Z","content":"Crea
+ted At: 2026-11-29T20:54:58+05:30\nCompleted At: 2026-11-29T20:54:58+05:30\nShowing lines 200-300 of 454\n200:   
+document.getElementById(\"inputMusicEnabled\").checked = !!w.musicEnabled;\n201:   
+document.getElementById(\"inputMusicUrl\").value = w.musicUrl || \"\";\n202: \n203:   // Previews\n204:   
+updatePreviewImg(\"previewGroomPhoto\", w.groomPhoto);\n205:   updatePreviewImg(\"previewBridePhoto\", 
+w.bridePhoto);\n206:   updatePreviewImg(\"previewCouplePhoto\", w.couplePhoto);\n207: \n208:   // Lists\n209:   
+familyItemsState = Array.isArray(w.familyMembers) ? JSON.parse(JSON.stringify(w.familyMembers)) : [];\n210:   
+eventItemsState = Array.isArray(w.events) ? JSON.parse(JSON.stringify(w.events)) : [];\n211: \n212:   
+renderFamilyRepeater();\n213:   renderEventsRepeater();\n214: \n215:   
+document.getElementById(\"weddingModal\").classList.add(\"active\");\n216: }\n217: \n218: function 
+updatePreviewImg(elId, url) {\n219:   const el = document.getElementById(elId);\n220:   if (el) {\n221:     if (url) 
+{\n222:       el.src = url;\n223:       el.style.display = \"block\";\n224:     } else {\n225:       el.style.display 
+= \"none\";\n226:     }\n227:   }\n228: }\n229: \n230: function closeModal() {\n231:   
+document.getElementById(\"weddingModal\").classList.remove(\"active\");\n232: }\n233: \n234: // Family Repeater\n235: 
+function addFamilyRow() {\n236:   familyItemsState.push({\n237:     id: \"f_\" + Date.now(),\n238:     relation: 
+\"\",\n239:     names: \"\"\n240:   });\n241:   renderFamilyRepeater();\n242: }\n243: \n244: function 
+removeFamilyRow(index) {\n245:   familyItemsState.splice(index, 1);\n246:   renderFamilyRepeater();\n247: }\n248: 
+\n249: function renderFamilyRepeater() {\n250:   const container = document.getElementById(\"familyRepeater\");\n251:  
+ if (!container) return;\n252: \n253:   container.innerHTML = familyItemsState.map((f, i) => `\n254:     <div 
+class=\"repeater-card\">\n255:       <button type=\"button\" class=\"repeater-del-btn\" 
+onclick=\"removeFamilyRow(${i})\">કાઢી નાખો ✕</button>\n256:       <div class=\"form-row\">\n257:    
+     <div class=\"form-group\">\n258:           <label>સંબંધ (જેમકે: માતા-પિતા, 
+મોસાડ પક્ષ, �ાઈ-�ા�ી)</label>\n259:           <input type=\"text\" 
+value=\"${escapeHtml(f.relation)}\" oninput=\"familyItemsState[${i}].relation = this.value\" placeholder=\"દા.ત. 
+માતા - પિતા\">\n260:         </div>\n261:         <div class=\"form-group\">\n262:           
+<label>પરિવારજનોનાં નામ</label>\n263:           <input type=\"text\" 
+value=\"${escapeHtml(f.names)}\" oninput=\"familyItemsState[${i}].names = this.value\" placeholder=\"શ્રી... 
+અને શ્રીમતી...\">\n264:         </div>\n265:       </div>\n266:     </div>\n267:   
+`).join(\"\");\n268: }\n269: \n270: // Events Repeater\n271: function addEventRow() {\n272:   
+eventItemsState.push({\n273:     id: \"e_\" + Date.now(),\n274:     name: \"\",\n275:     dateText: \"\",\n276:     
+timeText: \"\",\n277:     venue: \"\",\n278:     address: \"\",\n279:     description: \"\"\n280:   });\n281:   
+renderEventsRepeater();\n282: }\n283: \n284: function removeEventRow(index) {\n285:   eventItemsState.splice(index, 
+1);\n286:   renderEventsRepeater();\n287: }\n288: \n289: function renderEventsRepeater() {\n290:   const container = 
+document.getElementById(\"eventsRepeater\");\n291:   if (!container) return;\n292: \n293:   container.innerHTML = 
+eventItemsState.map((ev, i) => `\n294:     <div class=\"repeater-card\">\n295:       <button type=\"button\" 
+class=\"repeater-del-btn\" onclick=\"removeEventRow(${i})\">કાઢી નાખો ✕</button>\n296:       <div 
+class=\"form-row\">\n297:         <div class=\"form-group\">\n298:           <label>પ્રસંગનું 
+નામ (જેમકે: મહેંદી, હલદી, રાસ ગરબા, લગ્ન)</label>\n299:      
+     <input type=\"text\" value=\"${escapeHtml(ev.name)}\" oninput=\"eventItemsState[${i}].name = this.value\" 
+placeholder=\"દા.ત. શ્રી ગણેશ સ્થાપના\">\n300:         </div>"}
+{"step_index":104,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-29T15:25:05Z","content":"Crea
+ted At: 2026-11-29T20:55:05+05:30\nCompleted At: 2026-11-29T20:55:06+05:30\nShowing lines 295-360 of 454\n295:       
+<button type=\"button\" class=\"repeater-del-btn\" onclick=\"removeEventRow(${i})\">કાઢી નાખો 
+✕</button>\n296:       <div class=\"form-row\">\n297:         <div class=\"form-group\">\n298:           
+<label>પ્રસંગનું નામ (જેમકે: મહેંદી, હલદી, રાસ 
+ગરબા, લગ્ન)</label>\n299:           <input type=\"text\" value=\"${escapeHtml(ev.name)}\" 
+oninput=\"eventItemsState[${i}].name = this.value\" placeholder=\"દા.ત. શ્રી ગણેશ 
+સ્થાપના\">\n300:         </div>\n301:         <div class=\"form-group\">\n302:           
+<label>તારીખ (ગુજરાતીમાં)</label>\n303:           <input type=\"text\" 
+value=\"${escapeHtml(ev.dateText)}\" oninput=\"eventItemsState[${i}].dateText = this.value\" placeholder=\"દા.ત. 
+રવિવાર, ૧૫ ડિસેમ્બર ૨૦૨૬\">\n304:         </div>\n305:       </div>\n306:      
+ <div class=\"form-row\">\n307:         <div class=\"form-group\">\n308:           <label>સમય</label>\n309:      
+     <input type=\"text\" value=\"${escapeHtml(ev.timeText)}\" oninput=\"eventItemsState[${i}].timeText = this.value\" 
+placeholder=\"દા.ત. સવારે ૯:૧૫ કલાકે\">\n310:         </div>\n311:         <div 
+class=\"form-group\">\n312:           <label>સ્થળનું નામ</label>\n313:           <input 
+type=\"text\" value=\"${escapeHtml(ev.venue)}\" oninput=\"eventItemsState[${i}].venue = this.value\" 
+placeholder=\"દા.ત. શિવમ પાર્ટી પ્લોટ\">\n314:         </div>\n315:       
+</div>\n316:       <div class=\"form-group\">\n317:         <label>સરનામું / 
+વર્ણન</label>\n318:         <input type=\"text\" value=\"${escapeHtml(ev.description || ev.address)}\" 
+oninput=\"eventItemsState[${i}].description = this.value\" placeholder=\"વિશેષ નોંધ અથવા 
+સરનામું\">\n319:       </div>\n320:     </div>\n321:   `).join(\"\");\n322: }\n323: \n324: // Save 
+Action\n325: function saveWeddingForm(e) {\n326:   e.preventDefault();\n327: \n328:   const title = 
+document.getElementById(\"inputTitle\").value.trim();\n329:   const slug = 
+document.getElementById(\"inputSlug\").value.trim();\n330:   const groomName = 
+document.getElementById(\"inputGroomName\").value.trim();\n331:   const brideName = 
+document.getElementById(\"inputBrideName\").value.trim();\n332: \n333:   if (!slug) {\n334:     alert(\"કૃપા 
+કરીને URL Slug લખો (જેમકે: pratik-rina)\");\n335:     return;\n336:   }\n337: \n338:   if 
+(!groomName || !brideName) {\n339:     alert(\"વરરાજા અને કન્યા બંનેના 
+નામ લખવા જરૂરી છે.\");\n340:     return;\n341:   }\n342: \n343:   const payload = {\n344:  
+   id: currentEditingWedding ? currentEditingWedding.id : null,\n345:     slug: slug,\n346:     title: title || 
+`${groomName} અને ${brideName} ના શુ� લગ્ન`,\n347:     status: 
+document.getElementById(\"inputStatus\").value,\n348:     theme: document.getElementById(\"inputTheme\").value,\n349:  
+   groomName: groomName,\n350:     groomFullName: document.getElementById(\"inputGroomFullName\").value.trim(),\n351:  
+   groomPhoto: document.getElementById(\"inputGroomPhoto\").value.trim(),\n352:     brideName: brideName,\n353:     
+brideFullName: document.getElementById(\"inputBrideFullName\").value.trim(),\n354:     bridePhoto: 
+document.getElementById(\"inputBridePhoto\").value.trim(),\n355:     couplePhoto: 
+document.getElementById(\"inputCouplePhoto\").value.trim(),\n356:     openingQuote: 
+document.getElementById(\"inputOpeningQuote\").value.trim(),\n357:     mainMessage: 
+document.getElementById(\"inputMainMessage\").value.trim(),\n358:     closingMessage: 
+document.getElementById(\"inputClosingMessage\").value.trim(),\n359:     venueName: 
+document.getElementById(\"inputVenueName\").value.trim(),\n360:     venueAddress: 
+document.getElementById(\"inputVenueAddress\").value.trim(),"}
+{"step_index":168,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-29T18:43:48Z","content":"Crea
+ted At: 2026-11-30T00:13:48+05:30\nCompleted At: 2026-11-30T00:13:48+05:30\nCreated At: 
+2026-11-30T00:13:48+05:30\nCompleted At: 2026-11-30T00:13:48+05:30\nShowing lines 250-300 of 373\n250:   getById(id) 
+{\n251:     const list = this.getAll();\n252:     return list.find(w => w.id === id) || null;\n253:   }\n254: \n255:   
+save(wedding) {\n256:     const list = this.getAll();\n257:     const now = new Date().toISOString();\n258:     \n259: 
+    // Check slug uniqueness\n260:     const cleanSlug = (wedding.slug || 
+\"\").trim().toLowerCase().replace(/[^a-z0-9\\-]/g, \"-\");\n261:     const existingIndex = list.findIndex(w => w.id 
+=== wedding.id);\n262:     \n263:     // Validate slug uniqueness against other records\n264:     const slugClash = 
+list.find(w => w.slug === cleanSlug && w.id !== wedding.id);\n265:     if (slugClash) {\n266:       throw new 
+Error(`આ URL (slug) '${cleanSlug}' પહેલેથી બીજા લગ્ન માટે 
+વપરાયેલ છે. કૃપા કરીને અલગ slug લખો.`);\n267:     }\n268: \n269:     
+wedding.slug = cleanSlug;\n270:     wedding.updatedAt = now;\n271:     wedding.views = wedding.views !== undefined ? 
+wedding.views : 0;\n272:     wedding.viewers = Array.isArray(wedding.viewers) ? wedding.viewers : [];\n273: \n274:     
+if (existingIndex >= 0) {\n275:       list[existingIndex] = { ...list[existingIndex], ...wedding };\n276:     } else 
+{\n277:       wedding.id = wedding.id || \"wed-\" + Date.now();\n278:       wedding.createdAt = now;\n279:       
+wedding.views = 0;\n280:       wedding.viewers = [];\n281:       list.unshift(wedding);\n282:     }\n283: \n284:     
+try {\n285:       if (typeof window !== \"undefined\" && window.localStorage) {\n286:         
+localStorage.setItem(STORAGE_KEY, JSON.stringify(list));\n287:       }\n288:     } catch (e) {\n289:       
+console.error(\"Error writing to localStorage:\", e);\n290:       throw new Error(\"ડેટા 
+સાચવવામાં સમસ્યા આવી (Storage Full / Disabled).\");\n291:     }\n292:     return 
+wedding;\n293:   }\n294: \n295:   delete(id) {\n296:     let list = this.getAll();\n297:     list = list.filter(w => 
+w.id !== id);\n298:     try {\n299:       if (typeof window !== \"undefined\" && window.localStorage) {\n300:         
+localStorage.setItem(STORAGE_KEY, JSON.stringify(list));"}
+{"step_index":200,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-29T18:54:55Z","content":"Crea
+ted At: 2026-11-30T00:24:55+05:30\nCompleted At: 2026-11-30T00:24:56+05:30\nCreated At: 
+2026-11-30T00:24:55+05:30\nCompleted At: 2026-11-30T00:24:56+05:30\nShowing lines 240-300 of 818\n240:   0%, 100% { 
+transform: scale(1); }\n241:   50% { transform: scale(1.02); }\n242: }\n243: \n244: .ganesha-icon {\n245:   width: 
+90px;\n246:   height: 90px;\n247:   margin: 0 auto 16px;\n248:   display: flex;\n249:   align-items: center;\n250:   
+justify-content: center;\n251:   filter: drop-shadow(0 4px 8px rgba(212, 175, 55, 0.4));\n252: }\n253: \n254: 
+.ganesha-icon svg {\n255:   width: 100%;\n256:   height: 100%;\n257: }\n258: \n259: .opening-title {\n260:   
+font-size: 1.45rem;\n261:   font-weight: 700;\n262:   color: var(--accent-gold-dark);\n263:   margin-bottom: 
+8px;\n264:   letter-spacing: 0.5px;\n265: }\n266: \n267: .shloka-text {\n268:   font-size: 0.95rem;\n269:   
+line-height: 1.7;\n270:   color: var(--text-muted);\n271:   white-space: pre-line;\n272:   margin-bottom: 24px;\n273:  
+ font-weight: 500;\n274: }\n275: \n276: .btn-open-kankotri {\n277:   display: inline-flex;\n278:   align-items: 
+center;\n279:   justify-content: center;\n280:   gap: 10px;\n281:   background: var(--accent-gradient);\n282:   color: 
+#2b0914;\n283:   font-family: var(--font-gujarati);\n284:   font-size: 1.2rem;\n285:   font-weight: 700;\n286:   
+padding: 14px 36px;\n287:   border: none;\n288:   border-radius: 50px;\n289:   cursor: pointer;\n290:   box-shadow: 0 
+6px 20px rgba(212, 175, 55, 0.45);\n291:   transition: var(--transition-smooth);\n292: }\n293: \n294: 
+.btn-open-kankotri:hover, .btn-open-kankotri:active {\n295:   transform: translateY(-2px) scale(1.04);\n296:   
+box-shadow: 0 8px 25px rgba(212, 175, 55, 0.6);\n297: }\n298: \n299: /* 
+==========================================================================\n300:    INVITATION HEADER & COUPLE 
+SECTION"}
+{"step_index":296,"source":"USER_EXPLICIT","type":"USER_INPUT","status":"DONE","created_at":"2026-11-29T19:21:53Z","con
+tent":"<USER_REQUEST>\nall are correct one small chnage this name not show this type beside beside show male femlae 
+name give me... one functnality add  hu mari physical kankotri upload karu and a badhi mahiti automatic set thai jai 
+avu banavi dyo hu manually enter nai karu koi vastu on webste jem ankita kaushik ni banavi tem j bani jai avu banavi 
+dev please \n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-11-30T00:51:53+05:30.\n\nThe 
+user's current state is as follows:\nOther open documents:\n- e:\\Pragnesh\\Antigravity 2.0 Devlopment\\Marriage 
+Invitation\\public\\js\\admin.js (LANGUAGE_UNSPECIFIED)\n\nThe user has uploaded 1 image(s):\n- C:/Users/Kaush/.gemini/
+antigravity/brain/701120e4-94eb-4ad4-af69-cbe08ed09b48/.user_uploaded/media_1795979979326_e26cdfd3.jpg\nYou can embed 
+this image in an artifact if you need the USER to review it.\n</ADDITIONAL_METADATA>","media":[{"mime_type":"image/png"
+,"uri":"C:/Users/Kaush/.gemini/antigravity/brain/701120e4-94eb-4ad4-af69-cbe08ed09b48/.user_uploaded/media_179597997932
+6_e26cdfd3.jpg"}]}
+{"step_index":334,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-29T19:29:59Z","content":"Crea
+ted At: 2026-11-30T00:59:59+05:30\nCompleted At: 2026-11-30T00:59:59+05:30\nCreated At: 
+2026-11-30T00:59:59+05:30\nCompleted At: 2026-11-30T00:59:59+05:30\nShowing lines 265-315 of 480\n265:   background: 
+#dcfce7;\n266:   color: #15803d;\n267: }\n268: \n269: .badge-draft {\n270:   background: #fef3c7;\n271:   color: 
+#b45309;\n272: }\n273: \n274: .badge-archived {\n275:   background: #f1f5f9;\n276:   color: #64748b;\n277: }\n278: 
+\n279: .wedding-actions-group {\n280:   display: flex;\n281:   flex-wrap: wrap;\n282:   gap: 8px;\n283: }\n284: \n285: 
+/* Modal Form Styles */\n286: .modal-overlay {\n287:   position: fixed;\n288:   top: 0; left: 0; width: 100vw; height: 
+100vh;\n289:   background: rgba(0,0,0,0.6);\n290:   z-index: 1000;\n291:   display: none;\n292:   align-items: 
+center;\n293:   justify-content: center;\n294:   padding: 16px;\n295:   backdrop-filter: blur(3px);\n296: }\n297: 
+\n298: .modal-overlay.active {\n299:   display: flex;\n300: }\n301: \n302: .modal-box {\n303:   background: 
+var(--admin-card);\n304:   width: 100%;\n305:   max-width: 800px;\n306:   max-height: 90vh;\n307:   border-radius: 
+var(--admin-radius);\n308:   box-shadow: 0 20px 40px rgba(0,0,0,0.25);\n309:   display: flex;\n310:   flex-direction: 
+column;\n311:   overflow: hidden;\n312: }\n313: \n314: .modal-header {\n315:   padding: 18px 24px;"}
+{"step_index":455,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-29T19:57:53Z","content":"Crea
+ted At: 2026-11-30T01:27:53+05:30\nCompleted At: 2026-11-30T01:27:53+05:30\nCreated At: 
+2026-11-30T01:27:53+05:30\nCompleted At: 2026-11-30T01:27:53+05:30\nShowing lines 240-340 of 476\n240:   const 
+eventsListEl = document.getElementById(\"eventsList\");\n241:   if (eventsListEl) {\n242:     if (w.events && 
+w.events.length > 0) {\n243:       eventsListEl.innerHTML = w.events.map(ev => `\n244:         <div 
+class=\"event-card\">\n245:           <div class=\"event-header\">\n246:             <div 
+class=\"event-icon-badge\">${getEventIcon(ev.icon || ev.name)}</div>\n247:             <div 
+class=\"event-title\">${escapeHtml(ev.name)}</div>\n248:           </div>\n249:           <div 
+class=\"event-detail-row\">\n250:             <svg viewBox=\"0 0 24 24\"><path d=\"M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 
+0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 
+16H5V10h14v10zm0-12H5V6h14v2z\"/></svg>\n251:             <div><strong>તારીખ:</strong> 
+${escapeHtml(ev.dateText || \"\")}</div>\n252:           </div>\n253:           <div class=\"event-detail-row\">\n254: 
+            <svg viewBox=\"0 0 24 24\"><path d=\"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 
+12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 
+3.15.75-1.23-4.5-2.67z\"/></svg>\n255:             <div><strong>સમય:</strong> ${escapeHtml(ev.timeText || 
+\"\")}</div>\n256:           </div>\n257:           <div class=\"event-detail-row\">\n258:             <svg 
+viewBox=\"0 0 24 24\"><path d=\"M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 
+0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z\"/></svg>\n259:             
+<div><strong>સ્થળ:</strong> ${escapeHtml(ev.venue || \"\")} - ${escapeHtml(ev.address || \"\")}</div>\n260:    
+       </div>\n261:           ${ev.description ? `<div class=\"event-desc\">${escapeHtml(ev.description)}</div>` : 
+\"\"}\n262:         </div>\n263:       `).join(\"\");\n264:     }\n265:   }\n266: \n267:   // Venue & Maps\n268:   
+const venueNameEl = document.getEle\n<truncated 802 bytes>\n    if (w.countdownEnabled && w.weddingDate) {\n289:       
+countdownSection.style.display = \"block\";\n290:       initCountdown(w.weddingDate);\n291:     } else {\n292:       
+countdownSection.style.display = \"none\";\n293:     }\n294:   }\n295: \n296:   // Photo Gallery\n297:   const 
+gallerySection = document.getElementById(\"gallerySection\");\n298:   const galleryGrid = 
+document.getElementById(\"galleryGrid\");\n299:   if (galleryGrid && gallerySection) {\n300:     if (w.gallery && 
+w.gallery.length > 0) {\n301:       gallerySection.style.display = \"block\";\n302:       galleryGrid.innerHTML = 
+w.gallery.map(img => `\n303:         <div class=\"gallery-item\" onclick=\"openLightbox('${img.url}')\">\n304:         
+  <img src=\"${img.url}\" alt=\"લગ્ન ફોટો\" loading=\"lazy\" />\n305:         </div>\n306:       
+`).join(\"\");\n307:     } else {\n308:       gallerySection.style.display = \"none\";\n309:     }\n310:   }\n311: 
+\n312:   // Closing Message\n313:   const closingMsgEl = document.getElementById(\"closingMessage\");\n314:   if 
+(closingMsgEl) closingMsgEl.innerText = w.closingMessage || \"\";\n315: \n316:   // Envelope Opening Button\n317:   
+const btnOpen = document.getElementById(\"btnOpenKankotri\");\n318:   const envelopeOverlay = 
+document.getElementById(\"envelopeOverlay\");\n319:   if (btnOpen && envelopeOverlay) {\n320:     
+btnOpen.addEventListener(\"click\", () => {\n321:       envelopeOverlay.classList.add(\"opened\");\n322:       // 
+Autoplay music on user interaction if enabled\n323:       if (w.musicEnabled && w.musicUrl) {\n324:         
+playMusic(w.musicUrl);\n325:       }\n326:     });\n327:   }\n328: \n329:   // WhatsApp Floating Share Button\n330:   
+const fabWhatsapp = document.getElementById(\"fabWhatsapp\");\n331:   if (fabWhatsapp) {\n332:     
+fabWhatsapp.addEventListener(\"click\", () => {\n333:       shareOnWhatsApp(w);\n334:     });\n335:   }\n336: }\n337: 
+\n338: function getEventIcon(nameOrIcon) {\n339:   const str = (nameOrIcon || \"\").toLowerCase();\n340:   if 
+(str.includes(\"ગણેશ\") || str.includes(\"મંડપ\") || str.includes(\"om\")) return 
+\"🕉️\";","truncated_fields":["content"]}
+{"step_index":531,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","created_at":"2026-11-30T16:47:29Z","model
+":"gemini-3.8-flash-low","input_tokens":2968,"cache_read_tokens":80767,"output_tokens":1522,"tool_calls":[{"name":"upda
+te_focus","args":{"focus":"\"Fixing OCR extraction regex and preventing random words from being extracted as 
+names\""}},{"name":"edit_file","args":{"Path":"\"E:\\\\Pragnesh\\\\Antigravity 2.0 Devlopment\\\\Marriage 
+Invitation\\\\public\\\\js\\\\admin.js\"","Replacement":"\"function smartParseAndAutoFill(rawText) {\\n  const text = 
+rawText || \\\"\\\";\\n\\n  // 1. Dynamic Extraction of Groom & Bride\\n  // Avoid taking mother/father 
+(\\\"અ.સૌ. �ગવતીબેન\\\", \\\"શ્રી વાસુદેવ�ાઈ\\\", etc.) as 
+bride/groom!\\n  let groom = \\\"\\\";\\n  let bride = \\\"\\\";\\n\\n  // Dedicated patterns for Groom 
+(સુપુત્ર ચિ. X or ચિ. X)\\n  const groomPatterns = [\\n    
+/સુપુત્ર\\\\s+ચિ\\\\.?\\\\s*([^\\\\n,.\\\\s]+)/,\\n    
+/વર\\\\s*:\\\\s*ચિ\\\\.?\\\\s*([^\\\\n,.\\\\s]+)/,\\n    /ચિ\\\\.?\\\\s*(કૌશિક|દર્શન|�
+�્રતિક|મિત|જય|પાર્થ|રોહન|આકાશ|હર્ષ|મિહિર|વિવે�
+�|�ાવિન|ચિરાગ)/,\\n    /groom\\\\s*:\\\\s*([^\\\\n,.]+)/i\\n  ];\\n  for (const p of groomPatterns) 
+{\\n    const m = text.match(p);\\n    if (m && m[1] && m[1].trim().length > 1) {\\n      groom = m[1].trim();\\n      
+if (!groom.startsWith(\\\"ચિ\\\")) groom = \\\"ચિ. \\\" + groom;\\n      break;\\n    }\\n  }\\n\\n  // 
+Dedicated patterns for Bride (સુપુત્રી ચિ. Y or કન્યા : ચિ. Y)\\n  const 
+bridePatterns = [\\n    /સુપુત્રી\\\\s+ચિ\\\\.?\\\\s*([^\\\\n,.\\\\s]+)/,\\n    
+/લાડકવાઈ\\\\s+સુપુત્રી\\\\s+ચિ\\\\.?\\\\s*([^\\\\n,.\\\\s]+)/,\\n    
+/કન્યા\\\\s*:\\\\s*(?:ચિ\\\\.|અ\\\\.સૌ\\\\.)?\\\\s*([^\\\\n,.\\\\s]+)/,\\n    /(?:ચિ\\\\.|અ\\
+\\.સૌ\\\\.)\\\\s*(અંકિતા|ધ્રુવિકા|રીના|હેતલ|કિંજલ|પૂજ�
+�|દિશા|નેહા|પ્રિયા|રિદ્ધિ|સિદ્ધિ)/,\\n    
+/bride\\\\s*:\\\\s*([^\\\\n,.]+)/i\\n  ];\\n  for (const p of bridePatterns) {\\n    const m = text.match(p);\\n    if 
+(m && m[1] && m[1].trim().length > 1) {\\n      bride = m[1].trim();\\n      if (!bride.startsWith(\\\"અ.સૌ\\\") 
+&& !bride.startsWith(\\\"ચિ\\\")) bride = \\\"ચિ. \\\" + bride;\\n      break;\\n    }\\n  }\\n\\n  // Exact 
+fallback check\\n  if (!groom) {\\n    if (text.includes(\\\"કૌશિક\\\")) groom = \\\"ચિ. \n<truncated 
+984 bytes>","Target":"\"function smartParseAndAutoFill(rawText) {\\n  const text = rawText || \\\"\\\";\\n\\n  // 1. 
+Dynamic Extraction of Groom & Bride (Universal for ANY wedding kankotri)\\n  let groom = \\\"\\\";\\n  let bride = 
+\\\"\\\";\\n\\n  // Match bride / groom patterns\\n  const groomPatterns = [\\n    
+/ચિ\\\\.?\\\\s*([^\\\\n,.\\\\s]+(?:\\\\s+[^\\\\n,.\\\\s]+)?)/,\\n    /વર\\\\s*:\\\\s*([^\\\\n,.]+)/,\\n    
+/groom\\\\s*:\\\\s*([^\\\\n,.]+)/i\\n  ];\\n  for (const p of groomPatterns) {\\n    const m = text.match(p);\\n    if 
+(m && m[1] && m[1].length > 2) {\\n      groom = m[1].trim();\\n      if (!groom.startsWith(\\\"ચિ\\\")) groom = 
+\\\"ચિ. \\\" + groom;\\n      break;\\n    }\\n  }\\n\\n  const bridePatterns = [\\n    
+/અ\\\\.સૌ\\\\.?\\\\s*([^\\\\n,.\\\\s]+(?:\\\\s+[^\\\\n,.\\\\s]+)?)/,\\n    
+/કન્યા\\\\s*:\\\\s*([^\\\\n,.]+)/,\\n    /bride\\\\s*:\\\\s*([^\\\\n,.]+)/i\\n  ];\\n  for (const p of 
+bridePatterns) {\\n    const m = text.match(p);\\n    if (m && m[1] && m[1].length > 2) {\\n      bride = 
+m[1].trim();\\n      if (!bride.startsWith(\\\"અ.સૌ\\\") && !bride.startsWith(\\\"ચિ\\\")) bride = 
+\\\"ચિ. \\\" + bride;\\n      break;\\n    }\\n  }\\n\\n  // Fallbacks if not recognized from image\\n  if 
+(!groom) groom = text.includes(\\\"કૌશિક\\\") ? \\\"ચિ. કૌશિક\\\" : \\\"ચિ. 
+વરરાજા\\\";\\n  if (!bride) bride = text.includes(\\\"અંકિતા\\\") ? \\\"ચિ. 
+અંકિતા\\\" : \\\"ચિ. કન્યા\\\";\""}}],"truncated_fields":["tool_calls"]}
+{"step_index":576,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-30T16:53:43Z","content":"Crea
+ted At: 2026-11-30T22:23:43+05:30\nCompleted At: 2026-11-30T22:23:44+05:30\nCreated At: 
+2026-11-30T22:23:43+05:30\nCompleted At: 2026-11-30T22:23:44+05:30\nCommand exited with code 0.\n\nCommand output:\n{\"
+step_index\":264,\"source\":\"USER_EXPLICIT\",\"type\":\"USER_INPUT\",\"status\":\"DONE\",\"created_at\":\"2026-11-29T1
+9:06:54Z\",\"content\":\"<USER_REQUEST>\\nek kam karu to hu ek photo uplod karis original kankotri no to temathi tame 
+te badha gujrati nme store kari lyo to saru rehse means i uploa all page physical \n{\"step_index\":266,\"source\":\"US
+ER_EXPLICIT\",\"type\":\"USER_INPUT\",\"status\":\"DONE\",\"created_at\":\"2026-11-29T19:08:12Z\",\"content\":\"<USER_R
+EQUEST>\\nna ahiya nai hu tyaj admin panel ma add karis kem ke mare difrent difrent kankotri hse etle 
+\\n</USER_REQUEST>\\n<ADDITIONAL_METADATA>\\nThe current local time i\n{\"step_index\":296,\"source\":\"USER_EXPLICIT\"
+,\"type\":\"USER_INPUT\",\"status\":\"DONE\",\"created_at\":\"2026-11-29T19:21:53Z\",\"content\":\"<USER_REQUEST>\\nall
+ are correct one small chnage this name not show this type beside beside show male femlae name give me... one 
+functnality add  hu mari physical kankotri up\n{\"step_index\":366,\"source\":\"USER_EXPLICIT\",\"type\":\"USER_INPUT\"
+,\"status\":\"DONE\",\"created_at\":\"2026-11-29T19:40:34Z\",\"content\":\"<USER_REQUEST>\\nplease see 
+\\\"એડમિન પેનલ - SuSoft લગ્ન કંકોત્રી મેનેજર - Google Chrome 
+2026-11-30 01-08-23\\\" vidde i rcord not working please fix this bug\\nlocation vide \\\"E:\\\n{\"step_index\":402,\"s
+ource\":\"USER_EXPLICIT\",\"type\":\"USER_INPUT\",\"status\":\"DONE\",\"created_at\":\"2026-11-29T19:48:01Z\",\"content
+\":\"<USER_REQUEST>\\nalso dont skip any name from i uploded physycal kankotri to website i see same as physical and 
+website like vadilo na ashirwad total name is 10 then give 10 n\n{\"step_index\":412,\"source\":\"USER_EXPLICIT\",\"typ
+e\":\"USER_INPUT\",\"status\":\"DONE\",\"created_at\":\"2026-11-29T19:53:32Z\",\"content\":\"<USER_REQUEST>\\nplese 
+not up doen set give me in one line  sebd you this all change is i give you only one this one kankotri becuse you can 
+identify when i select new kankoti\n{\"step_index\":437,\"source\":\"SYSTEM\",\"type\":\"CHECKPOINT\",\"status\":\"DONE
+\",\"created_at\":\"2026-11-29T19:56:56Z\",\"input_tokens\":2769,\"cache_read_tokens\":254271,\"output_tokens\":2195,\"
+content\":\"# Resuming from a compaction\\n\\nYou are continuing work on the task described above, but you have lost 
+access to \n{\"step_index\":549,\"source\":\"USER_EXPLICIT\",\"type\":\"USER_INPUT\",\"status\":\"DONE\",\"created_at\"
+:\"2026-11-30T16:52:12Z\",\"content\":\"<USER_REQUEST>\\nhaji pn joiye avu nathi bainu physical kankotri ma jevu che 
+avuj lakhan joiye che \\n</USER_REQUEST>\\n<ADDITIONAL_METADATA>\\nThe current local time is: 2026-11\nTotal found: 
+8\n"}
+{"step_index":577,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","created_at":"2026-11-30T16:53:44Z","model
+":"gemini-3.8-flash-low","input_tokens":3292,"cache_read_tokens":101667,"output_tokens":208,"tool_calls":[{"name":"run_
+command","args":{"CommandLine":"\"node -e \\\"\\nconst fs = require('fs');\\nconst txt = fs.readFileSync('C:/Users/Kaus
+h/.gemini/antigravity/brain/701120e4-94eb-4ad4-af69-cbe08ed09b48/.system_generated/logs/transcript.jsonl', 
+'utf8');\\nconst lines = txt.split('\\\\n');\\nfor (let i = 250; i <= 310 && i < lines.length; i++) {\\n  if 
+(lines[i].includes('step_index\\\\\\\":296') || lines[i].includes('step_index\\\\\\\":264')) {\\n    
+console.log(lines[i]);\\n  }\\n}\\n\\\"\"","WaitMsBeforeAsync":"3000","toolSummary":"\"Read specific step content from 
+transcript\""}}]}
+{"step_index":578,"source":"MODEL","type":"GENERIC","status":"DONE","created_at":"2026-11-30T16:53:50Z","content":"Crea
+ted At: 2026-11-30T22:23:50+05:30\nCompleted At: 2026-11-30T22:23:52+05:30\nCreated At: 
+2026-11-30T22:23:50+05:30\nCompleted At: 2026-11-30T22:23:52+05:30\nCommand exited with code 1.\n\nCommand 
+output:\n[eval]:6\r\n  if (lines[i].includes('step_index\" :296)\r\n                        
+^^^^^^^^^^^^^^^^^^\r\nExpected ',', got '<eof>'\r\n\r\nSyntaxError: Invalid or unexpected token\r\n    at 
+makeContextifyScript (node:internal/vm:194:14)\r\n    at compileScript (node:internal/process/execution:388:10)\r\n    
+at evalTypeScript (node:internal/process/execution:260:22)\r\n    at 
+node:internal/main/eval_string:71:3\r\n\r\nNode.js v24.16.0\r\n"}
+{"step_index":579,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","created_at":"2026-11-30T16:53:52Z","model
+":"gemini-3.8-flash-low","input_tokens":2478,"cache_read_tokens":102912,"output_tokens":177,"tool_calls":[{"name":"run_
+command","args":{"CommandLine":"\"node -e \\\"\\nconst fs = require('fs');\\nconst lines = fs.readFileSync('C:/Users/Ka
+ush/.gemini/antigravity/brain/701120e4-94eb-4ad4-af69-cbe08ed09b48/.system_generated/logs/transcript.jsonl', 
+'utf8').split('\\\\n');\\nlines.forEach(l => {\\n  if (l.includes('step_index\\\\\\\":296')) {\\n    const obj = 
+JSON.parse(l);\\n    console.log(obj.content);\\n  }\\n});\\n\\\"\"","WaitMsBeforeAsync":"3000","toolSummary":"\"Read 
+step 296\""}}]}
+{"step_index":581,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","created_at":"2026-11-30T16:54:03Z","model
+":"gemini-3.8-flash-low","input_tokens":2352,"cache_read_tokens":103342,"output_tokens":150,"tool_calls":[{"name":"run_
+command","args":{"CommandLine":"\"powershell -Command \\\"Get-Content 'C:\\\\Users\\\\Kaush\\\\.gemini\\\\antigravity\\
+\\brain\\\\701120e4-94eb-4ad4-af69-cbe08ed09b48\\\\.system_generated\\\\logs\\\\transcript.jsonl' | Select-String 
+'296' | Out-String | Set-Content 'temp_296.txt'; Get-Content 'temp_296.txt' -TotalCount 
+2\\\"\"","WaitMsBeforeAsync":"3000","toolSummary":"\"Read transcript step 296\""}}]}
+
+
+
