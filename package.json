@@ -1,0 +1,8 @@
+{
+  "name": "marriage-invitation",
+  "version": "1.0.0",
+  "description": "SuSoft Gujarati Digital Marriage Invitation",
+  "scripts": {
+    "build": "echo 'Static assets ready in public/'"
+  }
+}
