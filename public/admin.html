@@ -105,10 +105,15 @@
               <strong style="color: #9f1239; font-size: 1.05rem; display: block; margin-bottom: 4px;">⚡ ૧-ક્લિક ઓટોમેટિક કંકોત્રી બનાવો (PDF અથવા ફોટો અપલોડ)</strong>
               <div style="font-size: 0.85rem; color: #4c0519;">તમારી અસલ છાપેલી કંકોત્રીનો ફોટો (JPG, PNG) અથવા PDF અપલોડ કરો. વર-કન્યા, માતા-પિતા, પ્રસંગો, પરિવારજનો બધું જ આપોઆપ સેટ થઈ જશે!</div>
             </div>
-            <label class="btn btn-primary" style="cursor: pointer; margin-bottom: 0; padding: 10px 20px; font-weight: 700;">
-              📂 PDF / ફોટો અપલોડ કરો (Auto Fill)
-              <input type="file" accept="image/*,application/pdf" style="display: none;" onchange="handleSmartKankotriUpload(this)">
-            </label>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+              <label class="btn btn-primary" style="cursor: pointer; margin-bottom: 0; padding: 10px 20px; font-weight: 700;">
+                📂 PDF / ફોટો અપલોડ કરો (Auto Fill)
+                <input type="file" accept="image/*,application/pdf" style="display: none;" onchange="handleSmartKankotriUpload(this)">
+              </label>
+              <button type="button" class="btn btn-secondary" onclick="openOcrPreviewModal()" style="padding: 10px 14px; font-weight: 600;">
+                ✏️ લખાણ પેસ્ટ / સુધારો
+              </button>
+            </div>
           </div>
           <div id="ocrStatusMsg" style="display: none; padding: 12px 16px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 0.95rem; margin-bottom: 14px; font-weight: 600;"></div>
 
@@ -392,12 +397,13 @@
         <button class="modal-close" onclick="closeOcrModal()">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">આ લખાણમાંથી તમે જે નામો પરિવાર કે પ્રસંગમાં મૂકવા માંગો છો તે સીધા કોપી કરી શકો છો:</p>
-        <textarea id="ocrExtractedText" rows="10" style="width: 100%; font-family: inherit; font-size: 0.95rem; line-height: 1.6; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px;"></textarea>
+        <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 8px;">અહીં કંકોત્રીનું લખાણ સુધારો અથવા નવું લખાણ પેસ્ટ કરો, અને <strong>"ફરી ભરો (Re-Auto-Fill)"</strong> દબાવો (અથવા દરેક ટેબમાં જાતે પણ ટાઈપ કરી શકો છો):</p>
+        <textarea id="ocrExtractedText" rows="12" placeholder="અહીં કંકોત્રીનું ગુજરાતી લખાણ પેસ્ટ કરો અથવા સુધારો..." style="width: 100%; font-family: inherit; font-size: 0.95rem; line-height: 1.6; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px;"></textarea>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer" style="flex-wrap: wrap; gap: 8px;">
         <button type="button" class="btn btn-secondary btn-sm" onclick="closeOcrModal()">બંધ કરો</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="applyOcrToFamily()">પરિવારજનોમાં ઉમેરો ➔</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="applyOcrToFamily()">ફક્ત પરિવારજનોમાં ઉમેરો</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="reparseFromOcrModal()">⚡ સુધારેલ લખાણમાંથી ફરી ભરો (Re-Auto-Fill)</button>
       </div>
     </div>
   </div>

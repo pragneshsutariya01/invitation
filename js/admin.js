@@ -1492,16 +1492,19 @@ function smartParseAndAutoFill(rawText, opts = {}) {
 
   // 8. Column-Aware Event Extraction (Left & Right columns NEVER mix dates/times!)
   const eventKeywords = [
-    "મધુર ગીત", "રાસ - ગરબા", "રાસ ગરબા", "ગરબા", "ગણેશ સ્થાપના", "મંડપ મુહૂર્ત", "મંડપ",
-    "મહેંદી", "હળદર", "પીઠી", "સંગીત", "ભોજન સમારંભ", "ભોજન", "જાન પ્રસ્થાન",
-    "જાન આગમન", "હસ્ત મેળાપ", "હસ્તમેળાપ", "રિસેપ્શન", "મંગલ ગીત"
+    "મધુર ગીત", "મંગલ ગીત", "રાસ - ગરબા", "રાસ ગરબા", "દાંડિયા રાસ", "ગરબા",
+    "ગણેશ સ્થાપના", "ગ્રહશાંતિ", "મંડપ મુહૂર્ત", "મંડપ", "શુભ મુહૂર્ત", "ચાક વધાવો",
+    "મામેરું", "મોસાળું", "મહેંદી", "હળદર", "પીઠી", "સંગીત", "સાંજી",
+    "ભોજન સમારંભ", "સ્વરુચિ ભોજન", "જમણવાર", "સ્નેહ મિલન", "ભોજન",
+    "જાન પ્રસ્થાન", "જાન આગમન", "હસ્ત મેળાપ", "હસ્તમેળાપ", "લગ્ન વિધિ", "સપ્તપદી",
+    "કન્યા વિદાય", "સત્કાર સમારંભ", "રિસેપ્શન", "દીપ પ્રાગટ્ય"
   ];
 
   const extractEventsFromLines = (lineArr) => {
     const found = [];
     for (let i = 0; i < lineArr.length; i++) {
       const line = cleanExtractedGujaratiText(lineArr[i]);
-      if (line.length <= 40 && !line.includes("સ્નેહી") && !line.includes("આમંત્રણ")) {
+      if (line.length <= 55 && !line.includes("સ્નેહી") && !line.includes("આમંત્રણ")) {
         const kw = eventKeywords.find(k => line.includes(k));
         if (kw) {
           let evDate = "";
@@ -1509,7 +1512,7 @@ function smartParseAndAutoFill(rawText, opts = {}) {
           let evVenue = "";
           for (let j = i + 1; j <= Math.min(lineArr.length - 1, i + 4); j++) {
             const nextL = cleanExtractedGujaratiText(lineArr[j]);
-            if (eventKeywords.some(k => nextL.length <= 40 && nextL.includes(k))) break;
+            if (eventKeywords.some(k => nextL.length <= 55 && nextL.includes(k))) break;
             if (!evDate && (nextL.includes("તા.") || /\d{1,2}[\/\-\.]\d{1,2}/.test(gujDigitsToAscii(nextL)))) {
               const inlineTimeMatch = nextL.match(/((?:સવારે|બપોરે|સાંજે|રાત્રે)\s*[\d૦-૯]{1,2}[:.][\d૦-૯]{2}\s*(?:કલાકે)?)/);
               if (inlineTimeMatch && !evTime) {
@@ -1576,15 +1579,17 @@ function smartParseAndAutoFill(rawText, opts = {}) {
   // 9. Extract Family Paksh (Preserving Left ||| Right exact row pairing!)
   const pakshCategories = [
     { key: "વડીલોના આશીર્વાદ", match: l => l.includes("વડીલોના") },
-    { key: "સ્નેહાધીન", match: l => l.includes("સ્નેહાધીન") },
+    { key: "સ્નેહાધીન", match: l => l.includes("સ્નેહાધીન") || l.includes("સ્નેહીજનો") },
     { key: "દર્શનાભિલાષી", match: l => l.includes("દર્શનાભિલાષી") },
-    { key: "મોસાળ પક્ષ", match: l => l.includes("મોસાળ") || l.includes("મોસાડ") },
+    { key: "મોસાળ પક્ષ", match: l => l.includes("મોસાળ") || l.includes("મોસાડ") || l.includes("મામા પક્ષ") },
     { key: "ભાણેજ પક્ષ", match: l => l.includes("ભાણેજ") },
+    { key: "ફોઈબા પક્ષ", match: l => l.includes("ફોઈબા") || l.includes("ફૂઆ") },
+    { key: "સાસરિયા પક્ષ", match: l => l.includes("સાસરિયા") },
     { key: "શુભેચ્છક", match: l => l.includes("શુભેચ્છક") },
     { key: "નિમંત્રક", match: l => l.includes("નિમંત્રક") }
   ];
 
-  const isParagraphLine = l => l.length > 52 || l.includes("સુપુત્ર") || l.includes("સુપુત્રી") || l.includes("આમંત્રણ") || l.includes("કુળદેવી") || l.includes("નિર્ધારેલ") || l.includes("ગૌરવ બની");
+  const isParagraphLine = l => l.length > 60 || l.includes("સુપુત્ર") || l.includes("સુપુત્રી") || l.includes("આમંત્રણ") || l.includes("કુળદેવી") || l.includes("નિર્ધારેલ") || l.includes("ગૌરવ બની");
   const isStopHeader = l => l.includes("ટહુકો") || l.includes("શુભ સ્થળ") || l.includes("શુભ લગ્ન સ્થળ") || l.includes("આનંદના અવસરો") || l.includes("માંગલિક પ્રસંગ") || l.includes("લગ્ન માંગલ્યમ") || l.includes("જય શ્રી મહાકાળી");
 
   const groupedPaksh = [];
@@ -1657,6 +1662,13 @@ function smartParseAndAutoFill(rawText, opts = {}) {
           return;
         }
         if (activeGroup.category === "નિમંત્રક" || l.length >= 4) {
+          if (activeGroup.category !== "નિમંત્રક" && !l.includes("|||") && /\t|\s{3,}/.test(l)) {
+            const parts = l.split(/\t|\s{3,}/).map(s => s.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+              activeGroup.lines.push(`${parts[0]} ||| ${parts.slice(1).join(" ")}`);
+              return;
+            }
+          }
           activeGroup.lines.push(l);
         }
       }
@@ -1751,6 +1763,18 @@ function smartParseAndAutoFill(rawText, opts = {}) {
 
 function closeOcrModal() {
   document.getElementById("ocrResultModal").classList.remove("active");
+}
+
+function reparseFromOcrModal() {
+  const edited = document.getElementById("ocrExtractedText").value;
+  if (!edited || !edited.trim()) {
+    alert("કૃપા કરીને પહેલા કંકોત્રીનું લખાણ ટાઈપ અથવા પેસ્ટ કરો.");
+    return;
+  }
+  const cleaned = cleanExtractedGujaratiText(edited);
+  lastExtractedRawText = cleaned;
+  smartParseAndAutoFill(cleaned, { usedNativePdfText: false, allPagesData: [] });
+  closeOcrModal();
 }
 
 function applyOcrToFamily() {
