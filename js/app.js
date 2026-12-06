@@ -154,17 +154,30 @@ function renderWedding(w) {
         const rawNames = f.namesText || f.names || "";
         const nameList = rawNames.split(/\n|,/).map(n => n.trim()).filter(Boolean);
 
-        // Separate males and females so they appear side-by-side (Male on left, Female on right)
-        // Whatever user types/saves in the admin panel or kankotri is 100% faithfully rendered!
+        // Separate explicit "LEFT ||| RIGHT" paired lines if present, otherwise auto-pair males & females
+        const hasExplicitPairs = nameList.some(n => n.includes("|||"));
         const males = [];
         const females = [];
-        nameList.forEach(name => {
-          if (name.includes("બેન") || name.includes("અ.સૌ.") || name.includes("ગં.સ્વ.")) {
-            females.push(name);
-          } else {
-            males.push(name);
-          }
-        });
+        const explicitRows = [];
+
+        if (hasExplicitPairs) {
+          rawNames.split(/\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+            if (line.includes("|||")) {
+              const [lSide, rSide] = line.split("|||").map(s => s.trim());
+              explicitRows.push([lSide || "", rSide || ""]);
+            } else {
+              explicitRows.push([line, ""]);
+            }
+          });
+        } else {
+          nameList.forEach(name => {
+            if (name.includes("બેન") || name.includes("અ.સૌ.") || name.includes("ગં.સ્વ.")) {
+              females.push(name);
+            } else {
+              males.push(name);
+            }
+          });
+        }
 
         let gridHtml = "";
 
@@ -173,10 +186,39 @@ function renderWedding(w) {
 
         if (isNimantrakOrAddress) {
           // Render in ONE clean card like physical kankotri (not separate chopped boxes)
-          const lines = rawNames.split("\n").map(l => l.trim()).filter(Boolean);
+          const lines = rawNames.replace(/\s*\|\|\|\s*/g, "\n").split("\n").map(l => l.trim()).filter(Boolean);
           gridHtml = `
             <div class="nimantrak-single-box">
               ${lines.map(line => `<div class="nimantrak-line">${escapeHtml(line)}</div>`).join("")}
+            </div>
+          `;
+        } else if (hasExplicitPairs && explicitRows.length > 0) {
+          let rowHtml = "";
+          explicitRows.forEach(([m, fm]) => {
+            if (m && fm) {
+              rowHtml += `
+                <div class="paksh-pair-row">
+                  <div class="paksh-name-item male">${escapeHtml(m)}</div>
+                  <div class="paksh-name-item female">${escapeHtml(fm)}</div>
+                </div>
+              `;
+            } else if (m && !fm) {
+              rowHtml += `
+                <div class="paksh-pair-row single-side">
+                  <div class="paksh-name-item male" style="grid-column: span 2;">${escapeHtml(m)}</div>
+                </div>
+              `;
+            } else if (!m && fm) {
+              rowHtml += `
+                <div class="paksh-pair-row single-side">
+                  <div class="paksh-name-item female" style="grid-column: span 2;">${escapeHtml(fm)}</div>
+                </div>
+              `;
+            }
+          });
+          gridHtml = `
+            <div class="paksh-pair-container">
+              ${rowHtml}
             </div>
           `;
         } else if (males.length > 0 && females.length > 0) {
