@@ -1065,7 +1065,6 @@ function extractLinesFromTesseractResult(data, imageWidth = 1000) {
     }
 
     const lineHeight = line.bbox ? Math.max(12, line.bbox.y1 - line.bbox.y0) : 24;
-    const gapThreshold = lineHeight * 1.7;
     const segments = [];
     let segText = words[0].text;
     let segX0 = words[0].bbox ? words[0].bbox.x0 : 0;
@@ -1075,6 +1074,8 @@ function extractLinesFromTesseractResult(data, imageWidth = 1000) {
       const w = words[i];
       const x0 = w.bbox ? w.bbox.x0 : prevX1;
       const x1 = w.bbox ? w.bbox.x1 : prevX1;
+      const crossingMid = prevX1 < imageWidth * 0.5 && x0 > imageWidth * 0.42;
+      const gapThreshold = crossingMid ? Math.max(22, lineHeight * 1.1) : lineHeight * 1.65;
       if ((x0 - prevX1) > gapThreshold) {
         if (segText.trim()) segments.push({ x: segX0, endX: prevX1, text: segText.trim() });
         segText = w.text;
@@ -1124,6 +1125,10 @@ function cleanExtractedGujaratiText(raw) {
     .replace(/\r/g, "")
     .replace(/[|~`^•■□▪▫]/g, " ")
     .replace(/\s+([\u0ABE-\u0ACC\u0A81-\u0A83\u0ACD])/g, "$1")
+    .replace(/અ\u0ABE/g, "આ")
+    .replace(/અ\u0AC9/g, "ઑ")
+    .replace(/અ\u0ACB/g, "ઓ")
+    .replace(/અ\u0ACC/g, "ઔ")
     .replace(/ભા\s+ઈ(?=\s|$|[,\.)])/g, "ભાઈ")
     .replace(/અ\s*\.\s*(?:સો|સૌ)\s*\.?/g, "અ.સૌ.")
     .replace(/અ\.સૌ\.\s*/g, "અ.સૌ. ")
@@ -1140,6 +1145,28 @@ function cleanExtractedGujaratiText(raw) {
     .map(l => l.trim())
     .filter(l => l.length > 0)
     .join("\n");
+}
+
+function isCleanNativeGujaratiPdfText(text) {
+  if (!text) return false;
+  const gujChars = (text.match(/[\u0A80-\u0AFF]/g) || []).length;
+  if (gujChars < 15) return false;
+
+  // Replacement glyphs or Private Use Area = broken PDF font encoding
+  if (/[\uFFFD\uE000-\uF8FF]/.test(text)) return false;
+
+  // Decomposed independent vowels like અ + ા (અા) instead of આ = broken ToUnicode
+  if (/અ[\u0ABE\u0AC9\u0ACB\u0ACC]/.test(text)) return false;
+
+  // Orphan dependent matras/halant at start of a word (e.g., ીદનેશભાઈ, ેહ) = dropped conjuncts in ToUnicode
+  const orphanMatras = (text.match(/(?:^|[\s("'.\-])[\u0ABE-\u0ACC\u0A81-\u0A83\u0ACD]/gm) || []).length;
+  if (orphanMatras >= 2) return false;
+
+  // Fragmented single-char spacing runs (e.g., "સ્થ ળ", "લગ્ ન") = broken glyph widths/ToUnicode
+  const fragmentedRuns = (text.match(/(?:^|\s)[\u0A80-\u0AFF](?:\s+[\u0A80-\u0AFF]){2,}(?=\s|$)/g) || []).length;
+  if (fragmentedRuns >= 2) return false;
+
+  return true;
 }
 
 async function handleSmartKankotriUpload(fileInput) {
@@ -1182,13 +1209,12 @@ async function handleSmartKankotriUpload(fileInput) {
           statusEl.innerHTML = `⏳ PDF પેજ ${i} / ${totalPages} વંચાઈ રહ્યું છે...`;
         }
 
-        // First try direct Unicode PDF text extraction (100% exact for Unicode PDFs!)
+        // First try direct Unicode PDF text extraction, ONLY trusting it if ToUnicode has zero broken conjuncts/matras!
         let pageStruct = null;
         try {
           const textContent = await page.getTextContent();
           const parsedStruct = extractLinesFromPdfTextContent(textContent, baseViewport.width);
-          const gujChars = (parsedStruct.flatText.match(/[\u0A80-\u0AFF]/g) || []).length;
-          if (gujChars >= 15) {
+          if (isCleanNativeGujaratiPdfText(parsedStruct.flatText)) {
             pageStruct = parsedStruct;
             usedNativePdfText = true;
           }
@@ -1196,12 +1222,12 @@ async function handleSmartKankotriUpload(fileInput) {
           console.warn("Native text read notice:", e);
         }
 
-        // If PDF has legacy fonts (Gopika/Corel) or scanned images, render at high DPI + Best LSTM OCR
+        // If PDF has legacy fonts or broken ToUnicode (e.g. CorelDraw dropped conjuncts ◌ી / ◌ે), render at High DPI + Best LSTM OCR
         if (!pageStruct && typeof Tesseract !== "undefined") {
           if (statusEl) {
             statusEl.innerHTML = `⏳ પેજ ${i} / ${totalPages} High-Accuracy (Best LSTM) OCR સ્કેન થઈ રહ્યું છે...`;
           }
-          const targetScale = Math.min(3.2, Math.max(2.2, 2200 / Math.max(1, baseViewport.width)));
+          const targetScale = Math.min(3.5, Math.max(2.5, 2400 / Math.max(1, baseViewport.width)));
           const viewport = page.getViewport({ scale: targetScale });
           const canvas = document.createElement("canvas");
           const ctx = canvas.getContext("2d");
@@ -1405,8 +1431,9 @@ function smartParseAndAutoFill(rawText, opts = {}) {
     const tBuf = [];
     for (let i = tahukoIdx; i < Math.min(lines.length, tahukoIdx + 12); i++) {
       const l = lines[i];
-      if (l.includes("શુભ સ્થળ") || l.includes("શુભ લગ્ન સ્થળ") || l.includes("નિમંત્રક")) break;
+      if (/શુભ\s*સ્થ|શુભ\s*લગ્|નિમંત્રક/.test(l)) break;
       tBuf.push(l);
+      if (i > tahukoIdx && /^\([^)]+\)$/.test(l)) break;
     }
     closingMessage = tBuf.join("\n").trim();
   }
