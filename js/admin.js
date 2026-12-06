@@ -7,10 +7,37 @@ let currentEditingWedding = null;
 let familyItemsState = [];
 let eventItemsState = [];
 
-document.addEventListener("DOMContentLoaded", () => {
-  renderDashboard();
+document.addEventListener("DOMContentLoaded", async () => {
   setupEventListeners();
+  renderDashboard();
+  if (window.weddingDB) {
+    await window.weddingDB.ready;
+    const syncRes = await window.weddingDB.syncFromCloud();
+    updateCloudStatusBanner(syncRes && syncRes.cloudConnected);
+    renderDashboard();
+  }
 });
+
+function updateCloudStatusBanner(isConnected) {
+  const banner = document.getElementById("cloudStatusBanner");
+  if (!banner) return;
+  banner.style.display = "block";
+  if (isConnected) {
+    banner.style.background = "#ecfdf5";
+    banner.style.border = "1px solid #6ee7b7";
+    banner.style.color = "#065f46";
+    banner.innerHTML = `<strong>☁️ ક્લાઉડ ડેટાબેઝ ચાલુ છે:</strong> તમે અહીંથી બનાવેલી દરેક નવી કંકોત્રી બધાના મોબાઈલ અને કોઈપણ બ્રાઉઝરમાં લાઈવ ખુલશે!`;
+  } else {
+    banner.style.background = "#fffbeb";
+    banner.style.border = "1px solid #fcd34d";
+    banner.style.color = "#92400e";
+    banner.innerHTML = `
+      <strong>⚠️ ક્લાઉડ ડેટાબેઝ (Cloudflare D1) જોડવાનું બાકી છે:</strong> હાલમાં નવી બનાવેલી કંકોત્રી ફક્ત તમારા આ જ ફોન/PC માં દેખાશે. બીજાના ફોનમાં લિંક ખોલવા માટે Cloudflare માં માત્ર ૧ વખત આ સેટિંગ કરો:
+      <br>૧. Cloudflare Dashboard ➔ <strong>Storage &amp; Databases ➔ D1 SQL Database ➔ Create</strong> (નામ: <code>invitation-db</code>).
+      <br>૨. <strong>Workers &amp; Pages ➔ invitation ➔ Settings ➔ Bindings ➔ Add ➔ D1 database</strong> માં Variable name: <code>DB</code> લખીને Save કરો અને ૧ વખત Redeploy કરો.
+    `;
+  }
+}
 
 function renderDashboard() {
   const weddings = window.weddingDB.getAll();
@@ -139,6 +166,7 @@ function setupEventListeners() {
       }
     });
   }
+  const tabs = document.querySelectorAll(".tab-btn");
   tabs.forEach(tab => {
     tab.addEventListener("click", () => {
       tabs.forEach(t => t.classList.remove("active"));
@@ -268,23 +296,9 @@ function closeModal() {
   document.getElementById("weddingModal").classList.remove("active");
 }
 
-// Family Repeater
-function addFamilyRow() {
-  familyItemsState.push({
-    id: "f_" + Date.now(),
-    relation: "",
-    names: ""
-  });
-  renderFamilyRepeater();
-}
-
-function removeFamilyRow(index) {
-  familyItemsState.splice(index, 1);
-  renderFamilyRepeater();
-}
-
 // Predefined Gujarati Family/Paksh Categories
 const FAMILY_CATEGORIES = [
+  { value: "વડીલોના આશીર્વાદ", label: ":: વડીલોના આશીર્વાદ ::" },
   { value: "સ્નેહાધીન", label: ":: સ્નેહાધીન ::" },
   { value: "દર્શનાભિલાષી", label: ":: દર્શનાભિલાષી ::" },
   { value: "મોસાળ પક્ષ", label: ":: મોસાળ પક્ષ ::" },
@@ -491,7 +505,7 @@ function toGujDigits(str) {
 }
 
 // Save Action
-function saveWeddingForm(e) {
+async function saveWeddingForm(e) {
   if (e && e.preventDefault) e.preventDefault();
 
   let title = (document.getElementById("inputTitle").value || "").trim();
@@ -539,49 +553,82 @@ function saveWeddingForm(e) {
     gallery: currentGalleryState
   };
 
+  const saveBtns = document.querySelectorAll('button[onclick*="saveWeddingForm"]');
+  saveBtns.forEach(b => { b.disabled = true; b.dataset.origText = b.innerText; b.innerText = "⏳ સાચવાઈ રહ્યું છે..."; });
+
   try {
-    window.weddingDB.save(payload);
-    alert("કંકોત્રી સફળતાપૂર્વક સાચવવામાં આવી છે!");
+    const result = await window.weddingDB.saveAsync(payload);
+    if (result.cloudSaved) {
+      alert("🎉 કંકોત્રી સફળતાપૂર્વક ક્લાઉડ પર સાચવવામાં આવી છે!\n\nહવે આ લિંક દુનિયાના કોઈપણ ફોન અને બ્રાઉઝરમાં ખુલશે.");
+    } else {
+      alert("⚠️ કંકોત્રી તમારા આ જ બ્રાઉઝરમાં સેવ થઈ છે.\n\nબીજાના ફોનમાં ખોલવા માટે ઉપર બતાવેલ 'Cloudflare D1 Database' સેટિંગ એકવાર કરી લેજો.");
+    }
     closeModal();
     renderDashboard();
   } catch (err) {
     alert(err.message || "ભૂલ આવી છે.");
+  } finally {
+    saveBtns.forEach(b => { b.disabled = false; if (b.dataset.origText) b.innerText = b.dataset.origText; });
   }
 }
 
 // Status Toggle
-function togglePublish(id) {
+async function togglePublish(id) {
   const w = window.weddingDB.getById(id);
   if (!w) return;
   const nextStatus = w.status === "published" ? "draft" : "published";
-  window.weddingDB.updateStatus(id, nextStatus);
+  await window.weddingDB.updateStatusAsync(id, nextStatus);
   renderDashboard();
 }
 
 // Delete Wedding
-function deleteWedding(id) {
+async function deleteWedding(id) {
   const w = window.weddingDB.getById(id);
   if (!w) return;
   const ok = confirm(`શું તમે ખરેખર "${w.title}" કંકોત્રી કાઢી નાખવા માંગો છો?`);
   if (ok) {
-    window.weddingDB.delete(id);
+    await window.weddingDB.deleteAsync(id);
     renderDashboard();
   }
 }
 
-// Link copy
+// Link copy (Works on HTTPS, HTTP localhost/Wi-Fi, and all mobile browsers)
 function copyInvitationLink(slug) {
   const url = `${window.location.origin}/index.html?w=${slug}`;
-  navigator.clipboard.writeText(url).then(() => {
-    alert(`લિંક સફળતાપૂર્વક કોપી થઈ ગઈ છે:\n${url}`);
-  }).catch(() => {
-    prompt("લિંક કોપી કરો:", url);
-  });
+  const fallbackCopy = () => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) {
+        alert(`લિંક સફળતાપૂર્વક કોપી થઈ ગઈ છે:\n${url}`);
+        return;
+      }
+    } catch (e) {}
+    prompt("નીચેની લિંક કોપી કરો:", url);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(() => {
+      alert(`લિંક સફળતાપૂર્વક કોપી થઈ ગઈ છે:\n${url}`);
+    }).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
 }
 
-function restoreOriginalKankotri() {
+async function restoreOriginalKankotri() {
   if (confirm("શું તમે અસલ કંકોત્રી (કૌશિક & અંકિતા) ની શુદ્ધ ઓરિજિનલ વિગતો ફરીથી રિસ્ટોર કરવા માંગો છો?")) {
-    window.weddingDB.resetToDefault();
+    const seeds = window.weddingDB.resetToDefault();
+    if (window.weddingDB.cloudConnected && seeds && seeds[0]) {
+      try { await window.weddingDB.saveAsync(seeds[0]); } catch (e) {}
+    }
     renderDashboard();
     alert("🎉 અસલ કંકોત્રીની તમામ વિગતો સફળતાપૂર્વક રિસ્ટોર થઈ ગઈ છે!");
   }
@@ -620,7 +667,9 @@ function shareWhatsApp(id) {
   const firstName = w.invitationSide === "bride" ? w.brideName : w.groomName;
   const secondName = w.invitationSide === "bride" ? w.groomName : w.brideName;
   const text = `${firstName} અને ${secondName} ના શુભ લગ્ન પ્રસંગે આપને હાર્દિક આમંત્રણ.\n\nઅમારી ડિજિટલ કંકોત્રી જોવા માટે લિંક:\n${url}`;
-  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+  const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+  const win = window.open(waUrl, "_blank");
+  if (!win) window.location.href = waUrl;
 }
 
 // Helper to escape HTML
@@ -721,9 +770,9 @@ function handleAudioFileSelect(input, targetInputId) {
   if (!input.files || !input.files[0]) return;
   const file = input.files[0];
 
-  // If audio is larger than 12MB, alert user
-  if (file.size > 12 * 1024 * 1024) {
-    alert("ઓડિયો ફાઇલ બહુ મોટી (12MB થી વધુ) છે. કૃપા કરીને 10MB કરતાં નાનું ગીત પસંદ કરો.");
+  // If audio is larger than 8MB, alert user
+  if (file.size > 8 * 1024 * 1024) {
+    alert("ઓડિયો ફાઇલ બહુ મોટી (8MB થી વધુ) છે. કૃપા કરીને 8MB કરતાં નાની MP3/M4A ફાઈલ પસંદ કરો.");
     return;
   }
 

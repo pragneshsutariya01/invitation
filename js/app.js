@@ -11,7 +11,7 @@
  * - Native WhatsApp / Social sharing
  */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   // 1. Resolve Wedding from URL or Query Parameter
   const params = new URLSearchParams(window.location.search);
   let slug = params.get("w") || params.get("slug");
@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (parts.length > 0) {
       if (parts[0] === "wedding" && parts[1]) {
         slug = parts[1];
-      } else if (parts[0] !== "admin" && parts[0] !== "index.html") {
+      } else if (parts[0] !== "admin" && parts[0] !== "admin.html" && parts[0] !== "index.html") {
         slug = parts[0];
       }
     }
@@ -30,10 +30,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Fallback to default seed wedding if root or empty
   if (!slug) {
-    slug = "pratik-rina";
+    slug = "kaushik-ankita";
   }
 
-  const wedding = window.weddingDB ? window.weddingDB.getBySlug(slug) : null;
+  let wedding = null;
+  if (window.weddingDB) {
+    await window.weddingDB.ready;
+    wedding = await window.weddingDB.fetchRemoteBySlug(slug);
+  }
 
   if (!wedding) {
     showErrorScreen("માફ કરશો, આ લગ્નની કંકોત્રી ઉપલબ્ધ નથી અથવા લિંક અમાન્ય છે.");
@@ -308,8 +312,8 @@ function renderWedding(w) {
     if (w.gallery && w.gallery.length > 0) {
       gallerySection.style.display = "block";
       galleryGrid.innerHTML = w.gallery.map(img => `
-        <div class="gallery-item" onclick="openLightbox('${img.url}')">
-          <img src="${img.url}" alt="લગ્ન ફોટો" loading="lazy" />
+        <div class="gallery-item" onclick="openLightbox(this.querySelector('img').src)">
+          <img src="${escapeHtml(img.url)}" alt="લગ્ન ફોટો" loading="lazy" />
         </div>
       `).join("");
     } else {
@@ -354,15 +358,32 @@ function getEventIcon(nameOrIcon) {
   return "✨";
 }
 
-// Countdown Logic
+// Countdown Logic (Cross-browser safe date parser for iOS Safari & Android)
+function parseSafeDate(dateStr) {
+  if (!dateStr) return NaN;
+  const m = String(dateStr).match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+  if (m) {
+    return new Date(
+      parseInt(m[1], 10),
+      parseInt(m[2], 10) - 1,
+      parseInt(m[3], 10),
+      m[4] ? parseInt(m[4], 10) : 0,
+      m[5] ? parseInt(m[5], 10) : 0,
+      m[6] ? parseInt(m[6], 10) : 0
+    ).getTime();
+  }
+  return new Date(dateStr).getTime();
+}
+
 function initCountdown(targetDateStr) {
-  const targetDate = new Date(targetDateStr).getTime();
+  const targetDate = parseSafeDate(targetDateStr);
   const daysEl = document.getElementById("countDays");
   const hoursEl = document.getElementById("countHours");
   const minsEl = document.getElementById("countMins");
   const secsEl = document.getElementById("countSecs");
 
   function update() {
+    if (isNaN(targetDate)) return;
     const now = new Date().getTime();
     const distance = targetDate - now;
 
@@ -394,32 +415,65 @@ function toGujaratiDigits(num) {
   return num.toString().split("").map(c => gujaratiDigits[parseInt(c, 10)] || c).join("");
 }
 
-// Audio Player
+// Audio Player (Compatible with iOS Safari, Android Chrome, and In-App Browsers)
 let audioObj = null;
 let isAudioPlaying = false;
+let currentAudioUrl = "";
 
 function playMusic(url) {
   if (!url) return;
+  currentAudioUrl = url;
   if (!audioObj) {
-    audioObj = new Audio(url);
+    audioObj = document.createElement("audio");
+    audioObj.setAttribute("playsinline", "");
+    audioObj.setAttribute("webkit-playsinline", "");
+    audioObj.preload = "auto";
     audioObj.loop = true;
+    audioObj.src = url;
+    audioObj.style.display = "none";
+    document.body.appendChild(audioObj);
   }
-  audioObj.play().then(() => {
-    isAudioPlaying = true;
+
+  // iOS Safari cannot play .ogg files: handle silently without uncaught error
+  if (url.toLowerCase().endsWith(".ogg") && typeof audioObj.canPlayType === "function" && !audioObj.canPlayType("audio/ogg")) {
+    isAudioPlaying = false;
     updateAudioFabState();
-  }).catch(e => console.log("Audio autoplay prevented by browser:", e));
+    return;
+  }
+
+  try {
+    const playPromise = audioObj.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise.then(() => {
+        isAudioPlaying = true;
+        updateAudioFabState();
+      }).catch(e => {
+        isAudioPlaying = false;
+        updateAudioFabState();
+        console.log("Audio autoplay prevented by browser:", e);
+      });
+    } else {
+      isAudioPlaying = true;
+      updateAudioFabState();
+    }
+  } catch (e) {
+    isAudioPlaying = false;
+    updateAudioFabState();
+  }
 }
 
 function toggleAudio() {
-  if (!audioObj) return;
+  if (!audioObj) {
+    if (currentAudioUrl) playMusic(currentAudioUrl);
+    return;
+  }
   if (isAudioPlaying) {
     audioObj.pause();
     isAudioPlaying = false;
+    updateAudioFabState();
   } else {
-    audioObj.play();
-    isAudioPlaying = true;
+    playMusic(audioObj.src || currentAudioUrl);
   }
-  updateAudioFabState();
 }
 
 function updateAudioFabState() {
@@ -445,14 +499,15 @@ function closeLightbox() {
   if (modal) modal.classList.remove("active");
 }
 
-// WhatsApp Share
+// WhatsApp Share (Works across all mobile browsers & WebViews)
 function shareOnWhatsApp(w) {
   const curUrl = window.location.href;
   const firstName = w.invitationSide === "bride" ? w.brideName : w.groomName;
   const secondName = w.invitationSide === "bride" ? w.groomName : w.brideName;
   const text = `${firstName} અને ${secondName} ના શુભ લગ્ન પ્રસંગે આપ સર્વેને સહકુટુંબ હાર્દિક આમંત્રણ.\n\nઅમારી ડિજિટલ કંકોત્રી જોવા માટે નીચેની લિંક પર ક્લિક કરો:\n${curUrl}`;
   const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-  window.open(waUrl, "_blank");
+  const win = window.open(waUrl, "_blank");
+  if (!win) window.location.href = waUrl;
 }
 
 // Falling Flower Petals Animation

@@ -377,7 +377,8 @@ async function idbGetAll() {
 class WeddingStore {
   constructor() {
     this.inMemoryList = null;
-    this.init();
+    this.cloudConnected = null;
+    this.ready = this.init();
   }
 
   async init() {
@@ -386,24 +387,223 @@ class WeddingStore {
         const idbData = await idbGetAll();
         if (idbData && idbData.length > 0) {
           this.inMemoryList = idbData;
-          return;
-        }
-
-        if (window.localStorage) {
+        } else if (window.localStorage) {
           const stored = localStorage.getItem(STORAGE_KEY);
           if (stored) {
             this.inMemoryList = JSON.parse(stored);
             await idbSaveAll(this.inMemoryList);
           } else {
-            this.inMemoryList = SEED_WEDDINGS;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_WEDDINGS));
-            await idbSaveAll(SEED_WEDDINGS);
+            this.inMemoryList = JSON.parse(JSON.stringify(SEED_WEDDINGS));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(this.inMemoryList));
+            await idbSaveAll(this.inMemoryList);
           }
         }
+        await this.checkCloudHealth();
       }
     } catch (e) {
       console.warn("Storage init notice:", e);
     }
+  }
+
+  async checkCloudHealth() {
+    try {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+      const res = await fetch("/api/weddings?health=1", {
+        cache: "no-store",
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        this.cloudConnected = !!data.dbConnected;
+        return this.cloudConnected;
+      }
+    } catch (e) {
+      // Offline or static preview without functions
+    }
+    this.cloudConnected = false;
+    return false;
+  }
+
+  async fetchRemoteBySlug(slug) {
+    await this.ready;
+    const cleanSlug = (slug || "").trim().toLowerCase();
+    try {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 6000) : null;
+      const res = await fetch(`/api/weddings?slug=${encodeURIComponent(cleanSlug)}`, {
+        cache: "no-store",
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+
+      if (res.ok) {
+        const remoteWedding = await res.json();
+        if (remoteWedding && remoteWedding.slug) {
+          this._upsertLocalCache(remoteWedding);
+          return remoteWedding;
+        }
+      } else if (res.status === 404) {
+        // If D1 is active and doesn't have it yet, check SEED_WEDDINGS for demo defaults
+        const seedMatch = SEED_WEDDINGS.find(w => (w.slug || "").toLowerCase() === cleanSlug);
+        if (seedMatch) return seedMatch;
+        // Also check local cache in case admin is previewing on same device
+        return this.getBySlug(cleanSlug);
+      }
+    } catch (e) {
+      console.warn("Remote fetch fallback to local:", e);
+    }
+    return this.getBySlug(cleanSlug);
+  }
+
+  async syncFromCloud() {
+    await this.ready;
+    try {
+      const res = await fetch("/api/weddings", { cache: "no-store" });
+      if (!res.ok) return { cloudConnected: false, list: this.getAll() };
+      const data = await res.json();
+      if (!data.dbConnected) {
+        this.cloudConnected = false;
+        return { cloudConnected: false, list: this.getAll() };
+      }
+
+      this.cloudConnected = true;
+      const remoteList = Array.isArray(data.weddings) ? data.weddings : [];
+      const localList = this.getAll();
+      const seedIds = new Set(SEED_WEDDINGS.map(s => s.id));
+      const remoteIds = new Set(remoteList.map(r => r.id));
+      const remoteSlugs = new Set(remoteList.map(r => (r.slug || "").toLowerCase()));
+
+      // Auto-migrate any custom local weddings that aren't in cloud yet
+      const localCustomOnly = localList.filter(w => !remoteIds.has(w.id) && !remoteSlugs.has((w.slug || "").toLowerCase()) && !seedIds.has(w.id));
+      for (const localW of localCustomOnly) {
+        try {
+          const uploaded = await this._uploadWeddingToCloud(localW);
+          if (uploaded) {
+            remoteList.unshift(uploaded);
+            remoteIds.add(uploaded.id);
+            remoteSlugs.add((uploaded.slug || "").toLowerCase());
+          }
+        } catch (err) {
+          console.warn("Auto-sync local wedding error:", err);
+        }
+      }
+
+      // Include SEED_WEDDINGS as fallback starters if not overridden on cloud
+      const merged = [...remoteList];
+      for (const seed of SEED_WEDDINGS) {
+        if (!remoteIds.has(seed.id) && !remoteSlugs.has((seed.slug || "").toLowerCase())) {
+          merged.push(seed);
+        }
+      }
+
+      this.inMemoryList = merged;
+      await idbSaveAll(merged);
+      this._saveLocalStorageLight(merged);
+      return { cloudConnected: true, list: merged };
+    } catch (e) {
+      console.warn("Cloud sync skipped:", e);
+      return { cloudConnected: false, list: this.getAll() };
+    }
+  }
+
+  _upsertLocalCache(wedding) {
+    const list = this.getAll();
+    const idx = list.findIndex(w => w.id === wedding.id || (w.slug || "").toLowerCase() === (wedding.slug || "").toLowerCase());
+    if (idx >= 0) {
+      list[idx] = wedding;
+    } else {
+      list.unshift(wedding);
+    }
+    this.inMemoryList = list;
+    idbSaveAll(list);
+    this._saveLocalStorageLight(list);
+  }
+
+  _saveLocalStorageLight(list) {
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      }
+    } catch (e) {
+      try {
+        const lightList = list.map(item => {
+          const copy = { ...item };
+          if (copy.musicUrl && copy.musicUrl.length > 50000) copy.musicUrl = "";
+          return copy;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(lightList));
+      } catch (innerErr) {
+        console.warn("Storage managed via IndexedDB.");
+      }
+    }
+  }
+
+  async _uploadAssetIfDataUrl(weddingId, value, prefix) {
+    if (!value || typeof value !== "string" || !value.startsWith("data:")) {
+      return value;
+    }
+    const commaIdx = value.indexOf(",");
+    if (commaIdx === -1) return value;
+    const header = value.slice(5, commaIdx); // e.g. image/jpeg;base64
+    const mimeType = header.split(";")[0] || "application/octet-stream";
+    const b64 = value.slice(commaIdx + 1);
+    const assetId = `${weddingId}_${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+    // Split base64 into 600,000-char chunks (multiple of 4 => ~450KB raw bytes each, safely < 2MB D1 limit)
+    const CHUNK_SIZE = 600000;
+    const totalChunks = Math.max(1, Math.ceil(b64.length / CHUNK_SIZE));
+    for (let i = 0; i < totalChunks; i++) {
+      const chunkB64 = b64.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+      const res = await fetch("/api/weddings?action=upload_asset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assetId,
+          weddingId,
+          mimeType,
+          chunkIndex: i,
+          totalChunks,
+          dataB64: chunkB64
+        })
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || "ફોટો/ઓડિયો ક્લાઉડ પર અપલોડ થવામાં નિષ્ફળ ગયું.");
+      }
+    }
+    return `/api/weddings?asset=${encodeURIComponent(assetId)}`;
+  }
+
+  async _uploadWeddingToCloud(wedding) {
+    const cloudReady = this.cloudConnected !== null ? this.cloudConnected : await this.checkCloudHealth();
+    if (!cloudReady) return null;
+
+    const cloudCopy = JSON.parse(JSON.stringify(wedding));
+    cloudCopy.groomPhoto = await this._uploadAssetIfDataUrl(cloudCopy.id, cloudCopy.groomPhoto, "groom");
+    cloudCopy.bridePhoto = await this._uploadAssetIfDataUrl(cloudCopy.id, cloudCopy.bridePhoto, "bride");
+    cloudCopy.couplePhoto = await this._uploadAssetIfDataUrl(cloudCopy.id, cloudCopy.couplePhoto, "couple");
+    cloudCopy.musicUrl = await this._uploadAssetIfDataUrl(cloudCopy.id, cloudCopy.musicUrl, "music");
+
+    if (Array.isArray(cloudCopy.gallery)) {
+      for (let i = 0; i < cloudCopy.gallery.length; i++) {
+        if (cloudCopy.gallery[i] && cloudCopy.gallery[i].url) {
+          cloudCopy.gallery[i].url = await this._uploadAssetIfDataUrl(cloudCopy.id, cloudCopy.gallery[i].url, `gal_${i}`);
+        }
+      }
+    }
+
+    const res = await fetch("/api/weddings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cloudCopy)
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(result.error || "ક્લાઉડ પર સેવ કરવામાં ભૂલ આવી.");
+    }
+    return cloudCopy;
   }
 
   getAll() {
@@ -444,7 +644,7 @@ class WeddingStore {
     const existingIndex = list.findIndex(w => w.id === wedding.id);
     
     // Validate slug uniqueness against other records
-    const slugClash = list.find(w => w.slug === cleanSlug && w.id !== wedding.id);
+    const slugClash = list.find(w => (w.slug || "").toLowerCase() === cleanSlug && w.id !== wedding.id);
     if (slugClash) {
       throw new Error(`આ URL (slug) '${cleanSlug}' પહેલેથી બીજા લગ્ન માટે વપરાયેલ છે. કૃપા કરીને અલગ slug લખો.`);
     }
@@ -456,6 +656,7 @@ class WeddingStore {
 
     if (existingIndex >= 0) {
       list[existingIndex] = { ...list[existingIndex], ...wedding };
+      wedding = list[existingIndex];
     } else {
       wedding.id = wedding.id || "wed-" + Date.now();
       wedding.createdAt = now;
@@ -465,32 +666,24 @@ class WeddingStore {
     }
 
     this.inMemoryList = list;
-
-    // 1. Always save to IndexedDB (Supports 100MB+ for audio & HD photos)
     idbSaveAll(list);
-
-    // 2. Try saving to localStorage (strip heavy base64 audio if it exceeds quota)
-    try {
-      if (typeof window !== "undefined" && window.localStorage) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      }
-    } catch (e) {
-      console.warn("localStorage quota reached, fallback to light sync in localStorage:", e);
-      try {
-        // Strip out large audio base64 from localStorage only so quota isn't exceeded
-        const lightList = list.map(item => {
-          const copy = { ...item };
-          if (copy.musicUrl && copy.musicUrl.length > 50000) {
-            copy.musicUrl = ""; // stored safely in IndexedDB
-          }
-          return copy;
-        });
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(lightList));
-      } catch (innerErr) {
-        console.warn("Storage managed via IndexedDB.");
-      }
-    }
+    this._saveLocalStorageLight(list);
     return wedding;
+  }
+
+  async saveAsync(wedding) {
+    await this.ready;
+    let savedLocal = this.save(wedding);
+    try {
+      const cloudResult = await this._uploadWeddingToCloud(savedLocal);
+      if (cloudResult) {
+        this._upsertLocalCache(cloudResult);
+        return { wedding: cloudResult, cloudSaved: true };
+      }
+    } catch (err) {
+      throw err;
+    }
+    return { wedding: savedLocal, cloudSaved: false };
   }
 
   delete(id) {
@@ -498,12 +691,20 @@ class WeddingStore {
     list = list.filter(w => w.id !== id);
     this.inMemoryList = list;
     idbSaveAll(list);
+    this._saveLocalStorageLight(list);
+    return true;
+  }
+
+  async deleteAsync(id) {
+    await this.ready;
+    this.delete(id);
     try {
-      if (typeof window !== "undefined" && window.localStorage) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      const cloudReady = this.cloudConnected !== null ? this.cloudConnected : await this.checkCloudHealth();
+      if (cloudReady) {
+        await fetch(`/api/weddings?id=${encodeURIComponent(id)}`, { method: "DELETE" });
       }
     } catch (e) {
-      console.error("Error deleting from storage:", e);
+      console.warn("Cloud delete notice:", e);
     }
     return true;
   }
@@ -514,12 +715,24 @@ class WeddingStore {
     if (target) {
       target.status = status;
       target.updatedAt = new Date().toISOString();
-      if (typeof window !== "undefined" && window.localStorage) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-      }
+      idbSaveAll(list);
+      this._saveLocalStorageLight(list);
       return target;
     }
     return null;
+  }
+
+  async updateStatusAsync(id, status) {
+    await this.ready;
+    const target = this.updateStatus(id, status);
+    if (target) {
+      try {
+        await this._uploadWeddingToCloud(target);
+      } catch (e) {
+        console.warn("Cloud status update notice:", e);
+      }
+    }
+    return target;
   }
 
   recordView(slug, guestName = "") {
@@ -535,31 +748,30 @@ class WeddingStore {
         time: timeStr,
         timestamp: Date.now()
       });
-      // Limit viewer logs to recent 100
       if (target.viewers.length > 100) target.viewers = target.viewers.slice(0, 100);
-      try {
-        if (typeof window !== "undefined" && window.localStorage) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-        }
-      } catch (e) {
-        console.warn("Storage write notice:", e);
-      }
-      return target.views;
+      this._saveLocalStorageLight(list);
     }
-    return 0;
+
+    // Always try recording view on Cloud DB so Admin sees opens from ANY phone!
+    try {
+      if (typeof fetch === "function") {
+        fetch("/api/weddings?action=view", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug, guestName }),
+          keepalive: true
+        }).catch(() => {});
+      }
+    } catch (e) {}
+
+    return target ? target.views : 0;
   }
 
   resetToDefault() {
-    this.inMemoryList = SEED_WEDDINGS;
-    try {
-      if (typeof window !== "undefined" && window.localStorage) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_WEDDINGS));
-      }
-      idbSaveAll(SEED_WEDDINGS);
-    } catch (e) {
-      console.warn("Reset error:", e);
-    }
-    return SEED_WEDDINGS;
+    this.inMemoryList = JSON.parse(JSON.stringify(SEED_WEDDINGS));
+    this._saveLocalStorageLight(this.inMemoryList);
+    idbSaveAll(this.inMemoryList);
+    return this.inMemoryList;
   }
 
   exportDataJson() {
@@ -570,9 +782,9 @@ class WeddingStore {
     try {
       const parsed = JSON.parse(jsonString);
       if (Array.isArray(parsed)) {
-        if (typeof window !== "undefined" && window.localStorage) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-        }
+        this.inMemoryList = parsed;
+        idbSaveAll(parsed);
+        this._saveLocalStorageLight(parsed);
         return true;
       }
     } catch (e) {
