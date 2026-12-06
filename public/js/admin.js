@@ -1152,8 +1152,8 @@ function isCleanNativeGujaratiPdfText(text) {
   const gujChars = (text.match(/[\u0A80-\u0AFF]/g) || []).length;
   if (gujChars < 15) return false;
 
-  // Replacement glyphs or Private Use Area = broken PDF font encoding
-  if (/[\uFFFD\uE000-\uF8FF]/.test(text)) return false;
+  // Null/control bytes, replacement glyphs, or Private Use Area = broken PDF ToUnicode encoding!
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD\uE000-\uF8FF]/.test(text)) return false;
 
   // Decomposed independent vowels like અ + ા (અા) instead of આ = broken ToUnicode
   if (/અ[\u0ABE\u0AC9\u0ACB\u0ACC]/.test(text)) return false;
@@ -1169,6 +1169,27 @@ function isCleanNativeGujaratiPdfText(text) {
   return true;
 }
 
+async function createBestGujaratiOcrRunner() {
+  const langPath = "https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best";
+  if (typeof Tesseract.createWorker === "function") {
+    const worker = await Tesseract.createWorker("guj+eng", 1, { langPath });
+    if (typeof worker.setParameters === "function") {
+      await worker.setParameters({
+        tessedit_pageseg_mode: "3",
+        preserve_interword_spaces: "1"
+      });
+    }
+    return {
+      recognize: (img) => worker.recognize(img),
+      terminate: () => worker.terminate()
+    };
+  }
+  return {
+    recognize: (img) => Tesseract.recognize(img, "guj+eng", { langPath }),
+    terminate: async () => {}
+  };
+}
+
 async function handleSmartKankotriUpload(fileInput) {
   if (!fileInput.files || !fileInput.files[0]) return;
   const file = fileInput.files[0];
@@ -1179,17 +1200,12 @@ async function handleSmartKankotriUpload(fileInput) {
     statusEl.innerHTML = `⏳ "${escapeHtml(file.name)}" માંથી અસલ કંકોત્રીની બધી વિગતો આપોઆપ વંચાઈ રહી છે...`;
   }
 
+  let ocrRunner = null;
   try {
     let fullExtractedText = "";
     const allPagesData = [];
-    let usedNativePdfText = false;
+    let nativeCleanPages = 0;
     const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-
-    const tesseractOpts = {
-      langPath: "https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best",
-      tessedit_pageseg_mode: "3",
-      preserve_interword_spaces: "1"
-    };
 
     if (isPdf && typeof pdfjsLib !== "undefined") {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -1209,24 +1225,26 @@ async function handleSmartKankotriUpload(fileInput) {
           statusEl.innerHTML = `⏳ PDF પેજ ${i} / ${totalPages} વંચાઈ રહ્યું છે...`;
         }
 
-        // First try direct Unicode PDF text extraction, ONLY trusting it if ToUnicode has zero broken conjuncts/matras!
+        // First try direct Unicode PDF text extraction, ONLY trusting it if ToUnicode has zero null bytes / broken conjuncts!
         let pageStruct = null;
         try {
           const textContent = await page.getTextContent();
+          const rawJoined = (textContent.items || []).map(it => it.str || "").join("");
           const parsedStruct = extractLinesFromPdfTextContent(textContent, baseViewport.width);
-          if (isCleanNativeGujaratiPdfText(parsedStruct.flatText)) {
+          if (isCleanNativeGujaratiPdfText(rawJoined) && isCleanNativeGujaratiPdfText(parsedStruct.flatText)) {
             pageStruct = parsedStruct;
-            usedNativePdfText = true;
+            nativeCleanPages++;
           }
         } catch (e) {
           console.warn("Native text read notice:", e);
         }
 
-        // If PDF has legacy fonts or broken ToUnicode (e.g. CorelDraw dropped conjuncts ◌ી / ◌ે), render at High DPI + Best LSTM OCR
+        // If PDF has legacy fonts or broken ToUnicode (e.g. CorelDraw \x00 / dropped conjuncts ◌ી / ◌ે), render at High DPI + Best LSTM OCR
         if (!pageStruct && typeof Tesseract !== "undefined") {
           if (statusEl) {
             statusEl.innerHTML = `⏳ પેજ ${i} / ${totalPages} High-Accuracy (Best LSTM) OCR સ્કેન થઈ રહ્યું છે...`;
           }
+          if (!ocrRunner) ocrRunner = await createBestGujaratiOcrRunner();
           const targetScale = Math.min(3.5, Math.max(2.5, 2400 / Math.max(1, baseViewport.width)));
           const viewport = page.getViewport({ scale: targetScale });
           const canvas = document.createElement("canvas");
@@ -1238,7 +1256,7 @@ async function handleSmartKankotriUpload(fileInput) {
           await page.render({ canvasContext: ctx, viewport }).promise;
 
           const cleanImgUrl = preprocessCanvasForOcr(canvas);
-          const { data } = await Tesseract.recognize(cleanImgUrl, "guj+eng", tesseractOpts);
+          const { data } = await ocrRunner.recognize(cleanImgUrl);
           pageStruct = extractLinesFromTesseractResult(data, canvas.width);
         }
 
@@ -1273,13 +1291,15 @@ async function handleSmartKankotriUpload(fileInput) {
 
       if (typeof Tesseract !== "undefined") {
         if (statusEl) statusEl.innerHTML = `⏳ ફોટોમાંથી High-Accuracy (Best LSTM) ગુજરાતી OCR વંચાઈ રહ્યું છે...`;
-        const { data } = await Tesseract.recognize(cleanImgUrl, "guj+eng", tesseractOpts);
+        ocrRunner = await createBestGujaratiOcrRunner();
+        const { data } = await ocrRunner.recognize(cleanImgUrl);
         const pageStruct = extractLinesFromTesseractResult(data, imgWidth);
         allPagesData.push(pageStruct);
         fullExtractedText = pageStruct.flatText;
       }
     }
 
+    const usedNativePdfText = allPagesData.length > 0 && nativeCleanPages === allPagesData.length;
     const cleanedText = cleanExtractedGujaratiText(fullExtractedText);
     lastExtractedRawText = cleanedText;
     fileInput.value = "";
@@ -1303,6 +1323,10 @@ async function handleSmartKankotriUpload(fileInput) {
     console.error("Smart upload error:", err);
     if (statusEl) statusEl.style.display = "none";
     alert("કંકોત્રી ફાઈલ વાંચવામાં સમસ્યા આવી. કૃપા કરીને ફોટો અથવા PDF ની ગુણવત્તા ચોખ્ખી હોય તેની ખાતરી કરો.");
+  } finally {
+    if (ocrRunner) {
+      try { await ocrRunner.terminate(); } catch (_) {}
+    }
   }
 }
 
@@ -1336,14 +1360,18 @@ function smartParseAndAutoFill(rawText, opts = {}) {
     if (!bride.startsWith("અ.સૌ") && !bride.startsWith("ચિ") && !bride.startsWith("કુ.") && !bride.startsWith("સૌ.કાં")) bride = "ચિ. " + bride;
   }
 
-  // Standalone "ચિ. Name" lines (like Page 1 or between સુપુત્રી & સુપુત્ર on Page 3!)
+  // Standalone or paired "ચિ. Name" occurrences (handles single-per-line OR same-line "ચિ. ધ્રુવિકા ચિ. દર્શન")
   const chiCandidates = [];
   lines.forEach(l => {
     const cleanL = cleanExtractedGujaratiText(l);
-    const m = cleanL.match(/^(?:ચિ\.|અ\.સૌ\.|કુ\.|સૌ\.કાં\.)\s*([\u0A80-\u0AFF]{2,18})$/);
-    if (m && !m[1].includes("શુભ") && !m[1].includes("બેન") && !m[1].includes("ભાઈ")) {
-      if (!chiCandidates.includes(cleanL)) chiCandidates.push(cleanL);
-    }
+    const matches = [...cleanL.matchAll(/(?:ચિ\.?|ચિરંજીવી|અ\.સૌ\.?|કુ\.?|સૌ\.કાં\.?)\s*([\u0A80-\u0AFF]{2,18})/g)];
+    matches.forEach(m => {
+      const candidate = cleanExtractedGujaratiText(m[0]).replace(/^ચિ\s+/, "ચિ. ");
+      const namePart = m[1];
+      if (!namePart.includes("શુભ") && !namePart.includes("બેન") && !namePart.includes("ભાઈ") && !namePart.includes("લગ્ન")) {
+        if (!chiCandidates.includes(candidate)) chiCandidates.push(candidate);
+      }
+    });
   });
 
   if (chiCandidates.length >= 2) {
