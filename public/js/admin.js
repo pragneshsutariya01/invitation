@@ -200,14 +200,25 @@ function setupImagePreviewInput(inputId, previewImgId) {
   }
 }
 
+function switchAdminTab(targetId) {
+  const tabs = document.querySelectorAll(".tab-btn");
+  tabs.forEach(t => {
+    t.classList.toggle("active", t.getAttribute("data-tab") === targetId);
+  });
+  document.querySelectorAll(".tab-content").forEach(c => {
+    c.classList.toggle("active", c.id === targetId);
+  });
+}
+
 // Modal Handlers
 function openCreateModal() {
   currentEditingWedding = null;
   document.getElementById("modalTitle").innerText = "નવી કંકોત્રી બનાવો";
   document.getElementById("weddingForm").reset();
+  switchAdminTab("tabBasic");
 
   familyItemsState = [
-    { id: "f1", relation: "માતા - પિતા", names: "" }
+    { id: "f1", category: "સ્નેહાધીન", village: "", namesText: "" }
   ];
   eventItemsState = [
     { id: "e1", name: "શુભ લગ્ન & હસ્તમેળાપ", dateText: "", timeText: "", venue: "", address: "", description: "" }
@@ -233,6 +244,7 @@ function openEditModal(id) {
 
   currentEditingWedding = w;
   document.getElementById("modalTitle").innerText = "કંકોત્રી સુધારો: " + (w.title || "");
+  switchAdminTab("tabBasic");
 
   // Populate basic inputs
   document.getElementById("inputTitle").value = w.title || "";

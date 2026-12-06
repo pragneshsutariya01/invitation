@@ -22,120 +22,174 @@
   /* Theme Defaults (Overridden dynamically by active theme) */
   --bg-primary: #590d22;
   --bg-secondary: #800f2f;
-  --bg-card: rgba(255, 255, 255, 0.95);
+  --bg-card: rgba(255, 255, 255, 0.97);
+  --bg-subcard: rgba(255, 255, 255, 0.88);
+  --bg-block: rgba(255, 255, 255, 0.55);
   --text-primary: #2b0914;
   --text-muted: #5c3d46;
   --accent-gold: #e5b95c;
-  --accent-gold-dark: #b8860b;
+  --accent-gold-dark: #9e6b08;
   --accent-gradient: linear-gradient(135deg, #ffd700 0%, #d4af37 50%, #aa771c 100%);
-  --border-color: rgba(212, 175, 55, 0.4);
+  --accent-on: #2b0914;
+  --border-color: rgba(212, 175, 55, 0.45);
+  --footer-text: #fff8ea;
+  --footer-heading: #ffd76a;
+  --footer-muted: rgba(255, 248, 234, 0.78);
 }
 
 /* ==========================================================================
-   8 DISTINCT GUJARATI WEDDING THEMES
+   8 DISTINCT GUJARATI WEDDING THEMES (High Contrast & 100% Readable)
    ========================================================================== */
 
 /* 1. Traditional Maroon and Gold (પરંપરાગત મરૂન & ગોલ્ડ) */
 .theme-maroon {
   --bg-gradient: linear-gradient(180deg, #48020d 0%, #700d1d 35%, #8f1225 70%, #48020d 100%);
-  --bg-card: rgba(255, 253, 247, 0.96);
+  --bg-card: rgba(255, 253, 247, 0.97);
+  --bg-subcard: #ffffff;
+  --bg-block: rgba(255, 250, 240, 0.75);
   --text-primary: #38040b;
   --text-muted: #6b262f;
   --accent-gold: #f9d371;
-  --accent-gold-dark: #c59b27;
-  --accent-gradient: linear-gradient(135deg, #ffe082 0%, #d4af37 50%, #996515 100%);
+  --accent-gold-dark: #9e6b08;
+  --accent-gradient: linear-gradient(135deg, #ffe082 0%, #d4af37 50%, #a67414 100%);
+  --accent-on: #2b0914;
   --border-color: #d4af37;
+  --footer-text: #fff8ea;
+  --footer-heading: #ffd76a;
+  --footer-muted: rgba(255, 248, 234, 0.8);
   --pattern-opacity: 0.12;
 }
 
 /* 2. Royal Red and Gold (રાજવી લાલ & ગોલ્ડ) */
 .theme-royal-red {
   --bg-gradient: linear-gradient(180deg, #7a0000 0%, #990000 35%, #b30000 70%, #660000 100%);
-  --bg-card: rgba(255, 252, 245, 0.96);
+  --bg-card: rgba(255, 252, 245, 0.97);
+  --bg-subcard: #ffffff;
+  --bg-block: rgba(255, 249, 238, 0.75);
   --text-primary: #4a0000;
   --text-muted: #752222;
   --accent-gold: #ffd700;
-  --accent-gold-dark: #cc9900;
-  --accent-gradient: linear-gradient(135deg, #fff3a8 0%, #f1c40f 50%, #b78900 100%);
+  --accent-gold-dark: #9c6f00;
+  --accent-gradient: linear-gradient(135deg, #fff3a8 0%, #f1c40f 50%, #c99700 100%);
+  --accent-on: #380000;
   --border-color: #f1c40f;
+  --footer-text: #fff8ea;
+  --footer-heading: #ffe066;
+  --footer-muted: rgba(255, 248, 234, 0.82);
   --pattern-opacity: 0.14;
 }
 
 /* 3. Floral Pink (ફ્લોરલ ગુલાબી) */
 .theme-pink {
-  --bg-gradient: linear-gradient(180deg, #ffccd5 0%, #ffb3c1 35%, #ff8fa3 70%, #ffccd5 100%);
-  --bg-card: rgba(255, 255, 255, 0.96);
-  --text-primary: #590d22;
-  --text-muted: #800f2f;
-  --accent-gold: #d48166;
-  --accent-gold-dark: #a25239;
-  --accent-gradient: linear-gradient(135deg, #f7cad0 0%, #d48166 50%, #9d4edd 100%);
+  --bg-gradient: linear-gradient(180deg, #ffe0e6 0%, #ffb3c1 35%, #ff8fa3 70%, #ffd6e0 100%);
+  --bg-card: rgba(255, 255, 255, 0.97);
+  --bg-subcard: #fff8fa;
+  --bg-block: rgba(255, 240, 245, 0.7);
+  --text-primary: #4a0e23;
+  --text-muted: #7a2944;
+  --accent-gold: #d65a7e;
+  --accent-gold-dark: #9e2a54;
+  --accent-gradient: linear-gradient(135deg, #d65a7e 0%, #b5345d 55%, #8c1d40 100%);
+  --accent-on: #ffffff;
   --border-color: #e5989b;
+  --footer-text: #4a0e23;
+  --footer-heading: #8c1d40;
+  --footer-muted: #6b223b;
   --pattern-opacity: 0.15;
 }
 
 /* 4. Ivory and Gold (આઇવરી & ગોલ્ડ) */
 .theme-ivory {
-  --bg-gradient: linear-gradient(180deg, #fefae0 0%, #faedcd 40%, #e9edc9 70%, #faedcd 100%);
+  --bg-gradient: linear-gradient(180deg, #fefae0 0%, #faedcd 40%, #f3e4bc 70%, #faedcd 100%);
   --bg-card: rgba(255, 255, 255, 0.97);
+  --bg-subcard: #fffdf5;
+  --bg-block: rgba(250, 245, 228, 0.75);
   --text-primary: #283618;
-  --text-muted: #606c38;
+  --text-muted: #4a572a;
   --accent-gold: #c29543;
-  --accent-gold-dark: #996e23;
-  --accent-gradient: linear-gradient(135deg, #faedcd 0%, #d4af37 60%, #b8860b 100%);
+  --accent-gold-dark: #8a5e11;
+  --accent-gradient: linear-gradient(135deg, #faedcd 0%, #d4af37 60%, #b08219 100%);
+  --accent-on: #241903;
   --border-color: #c29543;
+  --footer-text: #283618;
+  --footer-heading: #7a520c;
+  --footer-muted: #4a572a;
   --pattern-opacity: 0.10;
 }
 
 /* 5. Royal Green (રાજવી લીલો) */
 .theme-green {
   --bg-gradient: linear-gradient(180deg, #082613 0%, #0d3b1e 35%, #155e30 70%, #082613 100%);
-  --bg-card: rgba(255, 254, 250, 0.96);
+  --bg-card: rgba(255, 254, 250, 0.97);
+  --bg-subcard: #ffffff;
+  --bg-block: rgba(247, 252, 248, 0.78);
   --text-primary: #0a2f18;
   --text-muted: #1c5230;
   --accent-gold: #e2ba59;
-  --accent-gold-dark: #b2882c;
-  --accent-gradient: linear-gradient(135deg, #f8df8d 0%, #d4af37 50%, #996515 100%);
+  --accent-gold-dark: #966912;
+  --accent-gradient: linear-gradient(135deg, #f8df8d 0%, #d4af37 50%, #ad7d1e 100%);
+  --accent-on: #1a2b0d;
   --border-color: #d4af37;
+  --footer-text: #f4fbf6;
+  --footer-heading: #f8df8d;
+  --footer-muted: rgba(244, 251, 246, 0.82);
   --pattern-opacity: 0.12;
 }
 
 /* 6. Modern Minimal (આધુનિક મિનિમલ) */
 .theme-minimal {
-  --bg-gradient: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 50%, #dee2e6 100%);
-  --bg-card: rgba(255, 255, 255, 0.98);
-  --text-primary: #212529;
-  --text-muted: #495057;
-  --accent-gold: #6c757d;
-  --accent-gold-dark: #343a40;
-  --accent-gradient: linear-gradient(135deg, #adb5bd 0%, #6c757d 60%, #495057 100%);
-  --border-color: #ced4da;
+  --bg-gradient: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 50%, #cbd5e1 100%);
+  --bg-card: #ffffff;
+  --bg-subcard: #f8fafc;
+  --bg-block: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --accent-gold: #475569;
+  --accent-gold-dark: #1e293b;
+  --accent-gradient: linear-gradient(135deg, #334155 0%, #1e293b 60%, #0f172a 100%);
+  --accent-on: #ffffff;
+  --border-color: #94a3b8;
+  --footer-text: #0f172a;
+  --footer-heading: #1e293b;
+  --footer-muted: #475569;
   --pattern-opacity: 0.05;
 }
 
 /* 7. Gujarati Traditional (ગુજરાતી પરંપરાગત બાંધણી/કેસરિયો) */
 .theme-gujarati {
-  --bg-gradient: linear-gradient(180deg, #8a1408 0%, #b8280f 30%, #e05318 65%, #8a1408 100%);
+  --bg-gradient: linear-gradient(180deg, #8a1408 0%, #b8280f 30%, #d4420e 65%, #8a1408 100%);
   --bg-card: rgba(255, 253, 245, 0.97);
+  --bg-subcard: #fffaf0;
+  --bg-block: rgba(255, 247, 232, 0.78);
   --text-primary: #4a0803;
   --text-muted: #78180c;
-  --accent-gold: #ffbe0b;
-  --accent-gold-dark: #cc8e00;
-  --accent-gradient: linear-gradient(135deg, #ffe169 0%, #ffbe0b 50%, #fb5607 100%);
-  --border-color: #ffbe0b;
+  --accent-gold: #f59e0b;
+  --accent-gold-dark: #a85000;
+  --accent-gradient: linear-gradient(135deg, #ffe169 0%, #f59e0b 50%, #d97706 100%);
+  --accent-on: #3b0d00;
+  --border-color: #f59e0b;
+  --footer-text: #fff8eb;
+  --footer-heading: #ffe169;
+  --footer-muted: rgba(255, 248, 235, 0.82);
   --pattern-opacity: 0.15;
 }
 
 /* 8. Premium Dark Theme (પ્રીમિયમ ડાર્ક અને ગોલ્ડ) */
 .theme-dark {
-  --bg-gradient: linear-gradient(180deg, #121212 0%, #1a1a24 35%, #232330 70%, #101018 100%);
-  --bg-card: rgba(28, 28, 38, 0.95);
-  --text-primary: #f0f0f5;
-  --text-muted: #b0b0c5;
-  --accent-gold: #e5c158;
-  --accent-gold-dark: #c49d28;
-  --accent-gradient: linear-gradient(135deg, #ffea85 0%, #d4af37 60%, #a37510 100%);
+  --bg-gradient: linear-gradient(180deg, #0f0f17 0%, #171724 35%, #1e1e2e 70%, #0d0d14 100%);
+  --bg-card: rgba(24, 24, 36, 0.97);
+  --bg-subcard: rgba(38, 38, 54, 0.95);
+  --bg-block: rgba(30, 30, 44, 0.88);
+  --text-primary: #f5f5fa;
+  --text-muted: #cbd5e1;
+  --accent-gold: #f5cf60;
+  --accent-gold-dark: #f5cf60;
+  --accent-gradient: linear-gradient(135deg, #ffea85 0%, #d4af37 60%, #b38415 100%);
+  --accent-on: #1a1200;
   --border-color: #d4af37;
+  --footer-text: #f5f5fa;
+  --footer-heading: #f5cf60;
+  --footer-muted: #cbd5e1;
   --pattern-opacity: 0.08;
 }
 
@@ -284,7 +338,7 @@ body {
   justify-content: center;
   gap: 10px;
   background: var(--accent-gradient);
-  color: #2b0914;
+  color: var(--accent-on);
   font-family: var(--font-gujarati);
   font-size: 1.2rem;
   font-weight: 700;
@@ -330,7 +384,7 @@ body {
   display: inline-block;
   padding: 4px 16px;
   background: var(--accent-gradient);
-  color: #2b0914;
+  color: var(--accent-on);
   font-weight: 700;
   font-size: 0.85rem;
   border-radius: 20px;
@@ -456,7 +510,7 @@ body {
 
 .paksh-block {
   text-align: center;
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--bg-block);
   border: 1px dashed var(--border-color);
   border-radius: 12px;
   padding: 16px 14px;
@@ -519,13 +573,18 @@ body {
 }
 
 /* Single clean box for Nimantrak (Address, Phone numbers, Names) */
-.nimantrak-single-box {
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(212, 175, 55, 0.4);
+.nimantrak-single-box,
+.shubh-sthal-card {
+  background: var(--bg-subcard);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 14px 16px;
   text-align: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.shubh-sthal-card {
+  text-align: left;
 }
 
 .nimantrak-line {
@@ -542,9 +601,9 @@ body {
   font-weight: 600;
   line-height: 1.4;
   padding: 8px 6px;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--bg-subcard);
   border-radius: 8px;
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -628,7 +687,7 @@ body {
   height: 44px;
   border-radius: 50%;
   background: var(--accent-gradient);
-  color: #2b0914;
+  color: var(--accent-on);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -699,7 +758,7 @@ body {
   gap: 8px;
   width: 100%;
   background: var(--accent-gradient);
-  color: #2b0914;
+  color: var(--accent-on);
   font-family: var(--font-gujarati);
   font-size: 1.05rem;
   font-weight: 700;
@@ -730,7 +789,7 @@ body {
   border-radius: 10px;
   padding: 10px 4px;
   text-align: center;
-  color: #2b0914;
+  color: var(--accent-on);
   box-shadow: 0 3px 10px rgba(0,0,0,0.1);
 }
 
@@ -842,7 +901,7 @@ body {
   height: 50px;
   border-radius: 50%;
   background: var(--accent-gradient);
-  color: #2b0914;
+  color: var(--accent-on);
   border: 2px solid #fff;
   display: flex;
   align-items: center;
@@ -906,13 +965,13 @@ body {
 .invitation-footer {
   text-align: center;
   padding: 30px var(--safe-padding) 40px;
-  color: var(--text-primary);
+  color: var(--footer-text);
 }
 
 .footer-blessings {
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--accent-gold-dark);
+  color: var(--footer-heading);
   margin-bottom: 8px;
 }
 
@@ -920,13 +979,14 @@ body {
   font-size: 0.95rem;
   line-height: 1.7;
   white-space: pre-line;
+  color: var(--footer-text);
 }
 
 .branding-text {
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--footer-muted);
   margin-top: 24px;
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 /* Responsive adjustment for small phones (320px) */

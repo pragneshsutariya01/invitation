@@ -88,6 +88,15 @@
       </div>
 
       <form id="weddingForm" novalidate onsubmit="saveWeddingForm(event)" style="display: flex; flex-direction: column; height: 100%; min-height: 0; flex: 1;">
+        <!-- ALWAYS-VISIBLE TABS HEADER -->
+        <div class="tabs-header">
+          <button type="button" class="tab-btn active" data-tab="tabBasic">૧. પ્રાથમિક વિગત</button>
+          <button type="button" class="tab-btn" data-tab="tabCouple">૨. વર-કન્યા</button>
+          <button type="button" class="tab-btn" data-tab="tabFamily">૩. પરિવારજનો</button>
+          <button type="button" class="tab-btn" data-tab="tabEvents">૪. લગ્ન પ્રસંગો</button>
+          <button type="button" class="tab-btn" data-tab="tabVenue">૫. સ્થળ &amp; સંગીત</button>
+        </div>
+
         <div class="modal-body" style="flex: 1; overflow-y: auto;">
           
           <!-- SCAN PHYSICAL KANKOTRI PHOTO / PDF AUTO-PARSER BANNER -->
@@ -102,15 +111,6 @@
             </label>
           </div>
           <div id="ocrStatusMsg" style="display: none; padding: 12px 16px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 0.95rem; margin-bottom: 14px; font-weight: 600;"></div>
-
-          <!-- TABS -->
-          <div class="tabs-header">
-            <button type="button" class="tab-btn active" data-tab="tabBasic">૧. પ્રાથમિક વિગત</button>
-            <button type="button" class="tab-btn" data-tab="tabCouple">૨. વર-કન્યા</button>
-            <button type="button" class="tab-btn" data-tab="tabFamily">૩. પરિવારજનો</button>
-            <button type="button" class="tab-btn" data-tab="tabEvents">૪. લગ્ન પ્રસંગો</button>
-            <button type="button" class="tab-btn" data-tab="tabVenue">૫. સ્થળ & સંગીત</button>
-          </div>
 
           <!-- TAB 1: BASIC & THEME -->
           <div class="tab-content active" id="tabBasic">
