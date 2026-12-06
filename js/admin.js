@@ -903,8 +903,136 @@ const GUJ_DICT = {
 
 // ==========================================================================
 // 6. SMART AUTO-FILL FOR PHYSICAL KANKOTRI (PDF & IMAGES)
-// Automatically parses Groom, Bride, Parents, Events, Dates, and Family Paksh!
+// Supports BOTH Native Unicode PDFs (100% exact) and Legacy/Scanned PDFs/Images (High-DPI OCR + Column Split)
 // ==========================================================================
+let lastExtractedRawText = "";
+
+function openOcrPreviewModal() {
+  const ta = document.getElementById("ocrExtractedText");
+  if (ta) ta.value = lastExtractedRawText || "";
+  const modal = document.getElementById("ocrResultModal");
+  if (modal) modal.classList.add("active");
+}
+
+function gujDigitsToAscii(str) {
+  const map = { "૦": "0", "૧": "1", "૨": "2", "૩": "3", "૪": "4", "૫": "5", "૬": "6", "૭": "7", "૮": "8", "૯": "9" };
+  return String(str || "").replace(/[૦-૯]/g, ch => map[ch] || ch);
+}
+
+function preprocessCanvasForOcr(canvas) {
+  const ctx = canvas.getContext("2d");
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = imgData.data;
+  // Boost contrast and make background pure white so small Gujarati matras stay razor sharp
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    let v;
+    if (lum > 205) v = 255;
+    else if (lum < 115) v = 0;
+    else v = Math.min(255, Math.max(0, (lum - 115) * (255 / 90)));
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
+function extractLinesFromPdfTextContent(textContent) {
+  const items = (textContent && textContent.items) ? textContent.items : [];
+  const valid = items.filter(it => it.str && it.str.trim());
+  if (valid.length === 0) return "";
+
+  // Group into visual rows by Y coordinate (PDF Y goes bottom-to-top)
+  const rows = [];
+  valid.forEach(it => {
+    const x = it.transform ? it.transform[4] : 0;
+    const y = it.transform ? it.transform[5] : 0;
+    const w = it.width || (it.str.length * 6);
+    let row = rows.find(r => Math.abs(r.y - y) < 5);
+    if (!row) {
+      row = { y, items: [] };
+      rows.push(row);
+    }
+    row.items.push({ x, endX: x + w, str: it.str });
+  });
+
+  // Sort top-to-bottom
+  rows.sort((a, b) => b.y - a.y);
+
+  // Split columns when there is a large horizontal gap (> 26pt) so 2/3-column cards don't merge
+  const outLines = [];
+  rows.forEach(row => {
+    row.items.sort((a, b) => a.x - b.x);
+    let currentSeg = "";
+    let prevEndX = null;
+    row.items.forEach(it => {
+      if (prevEndX !== null && (it.x - prevEndX) > 26) {
+        if (currentSeg.trim()) outLines.push(currentSeg.trim());
+        currentSeg = it.str;
+      } else {
+        const needsSpace = prevEndX !== null && (it.x - prevEndX) > 2 && !currentSeg.endsWith(" ") && !it.str.startsWith(" ");
+        currentSeg += (needsSpace ? " " : "") + it.str;
+      }
+      prevEndX = Math.max(prevEndX || 0, it.endX);
+    });
+    if (currentSeg.trim()) outLines.push(currentSeg.trim());
+  });
+
+  return outLines.join("\n");
+}
+
+function extractLinesFromTesseractResult(data) {
+  if (!data) return "";
+  const lines = data.lines || [];
+  if (lines.length === 0) return data.text || "";
+
+  const resultLines = [];
+  lines.forEach(line => {
+    const words = (line.words || []).filter(w => w.text && w.text.trim());
+    if (words.length === 0) {
+      if (line.text && line.text.trim()) resultLines.push(line.text.trim());
+      return;
+    }
+    // Split wide column gaps inside a visual line (e.g., Male column vs Female column)
+    const lineHeight = line.bbox ? Math.max(12, line.bbox.y1 - line.bbox.y0) : 24;
+    const gapThreshold = lineHeight * 1.8;
+    let seg = words[0].text;
+    let prevX1 = words[0].bbox ? words[0].bbox.x1 : 0;
+
+    for (let i = 1; i < words.length; i++) {
+      const w = words[i];
+      const x0 = w.bbox ? w.bbox.x0 : prevX1;
+      const x1 = w.bbox ? w.bbox.x1 : prevX1;
+      if ((x0 - prevX1) > gapThreshold) {
+        if (seg.trim()) resultLines.push(seg.trim());
+        seg = w.text;
+      } else {
+        seg += " " + w.text;
+      }
+      prevX1 = Math.max(prevX1, x1);
+    }
+    if (seg.trim()) resultLines.push(seg.trim());
+  });
+
+  return resultLines.join("\n");
+}
+
+function cleanExtractedGujaratiText(raw) {
+  return String(raw || "")
+    .replace(/\r/g, "")
+    .replace(/[|~`^•■□▪▫]/g, " ")
+    .replace(/અ\s*\.\s*સો\s*\.?/g, "અ.સૌ.")
+    .replace(/અ\s*\.\s*સૌ\s*\.?/g, "અ.સૌ.")
+    .replace(/ગં\s*\.\s*સ્વ\s*\.?/g, "ગં.સ્વ.")
+    .replace(/સ્વ\s*\.\s*/g, "સ્વ. ")
+    .replace(/ચિ\s*\.\s*/g, "ચિ. ")
+    .replace(/શ્રી\s+/g, "શ્રી ")
+    .replace(/[ \t]{2,}/g, " ")
+    .split("\n")
+    .map(l => l.trim())
+    .filter(l => l.length > 0)
+    .join("\n");
+}
+
 async function handleSmartKankotriUpload(fileInput) {
   if (!fileInput.files || !fileInput.files[0]) return;
   const file = fileInput.files[0];
@@ -912,59 +1040,120 @@ async function handleSmartKankotriUpload(fileInput) {
   const statusEl = document.getElementById("ocrStatusMsg");
   if (statusEl) {
     statusEl.style.display = "block";
-    statusEl.innerText = `⏳ "${file.name}" માંથી અસલ કંકોત્રીની બધી વિગતો આપોઆપ વંચાઈ રહી છે... કૃપા કરીને ૫-૧૦ સેકન્ડ રાહ જુઓ...`;
+    statusEl.innerHTML = `⏳ "${escapeHtml(file.name)}" માંથી અસલ કંકોત્રીની બધી વિગતો આપોઆપ વંચાઈ રહી છે...`;
   }
 
   try {
-    let imagesToProcess = [];
+    let fullExtractedText = "";
+    let usedNativePdfText = false;
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
 
-    // Check if uploaded file is PDF
-    if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-      if (typeof pdfjsLib !== "undefined") {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-        const arrayBuffer = await file.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        
-        for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) {
-          const page = await pdf.getPage(i);
-          const viewport = page.getViewport({ scale: 1.5 });
+    if (isPdf && typeof pdfjsLib !== "undefined") {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const totalPages = Math.min(pdf.numPages, 6);
+
+      for (let i = 1; i <= totalPages; i++) {
+        const page = await pdf.getPage(i);
+        if (statusEl) {
+          statusEl.innerHTML = `⏳ PDF પેજ ${i} / ${totalPages} વંચાઈ રહ્યું છે...`;
+        }
+
+        // First try direct Unicode PDF text extraction (100% accurate for Unicode PDFs!)
+        let pageText = "";
+        try {
+          const textContent = await page.getTextContent();
+          const nativeText = extractLinesFromPdfTextContent(textContent);
+          const gujChars = (nativeText.match(/[\u0A80-\u0AFF]/g) || []).length;
+          if (gujChars >= 15) {
+            pageText = nativeText;
+            usedNativePdfText = true;
+          }
+        } catch (e) {
+          console.warn("Native text read notice:", e);
+        }
+
+        // If PDF has legacy fonts (Gopika/Corel) or is scanned images, render at high DPI (scale 3.0) + OCR
+        if (!pageText && typeof Tesseract !== "undefined") {
+          if (statusEl) {
+            statusEl.innerHTML = `⏳ પેજ ${i} / ${totalPages} High-HD OCR સ્કેન થઈ રહ્યું છે...`;
+          }
+          const baseViewport = page.getViewport({ scale: 1 });
+          const targetScale = Math.min(3.2, Math.max(2.2, 2200 / Math.max(1, baseViewport.width)));
+          const viewport = page.getViewport({ scale: targetScale });
           const canvas = document.createElement("canvas");
           const ctx = canvas.getContext("2d");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page.render({ canvasContext: ctx, viewport }).promise;
-          imagesToProcess.push(canvas.toDataURL("image/png"));
+
+          const cleanImgUrl = preprocessCanvasForOcr(canvas);
+          const { data } = await Tesseract.recognize(cleanImgUrl, "guj+eng", {
+            tessedit_pageseg_mode: "3",
+            preserve_interword_spaces: "1"
+          });
+          pageText = extractLinesFromTesseractResult(data);
         }
+
+        fullExtractedText += "\n" + pageText;
       }
     } else {
-      // Normal image file
-      const dataUrl = await new Promise((resolve) => {
+      // Image file upload -> contrast-enhance + High-Res OCR
+      const imgDataUrl = await new Promise((resolve) => {
         const r = new FileReader();
         r.onload = e => resolve(e.target.result);
         r.readAsDataURL(file);
       });
-      imagesToProcess.push(dataUrl);
-    }
 
-    let fullExtractedText = "";
-    if (typeof Tesseract !== "undefined") {
-      for (let i = 0; i < imagesToProcess.length; i++) {
-        if (statusEl) {
-          statusEl.innerText = `⏳ પેજ ${i + 1} / ${imagesToProcess.length} સ્કેન થઈ રહ્યું છે...`;
-        }
-        const { data: { text } } = await Tesseract.recognize(
-          imagesToProcess[i],
-          'guj+eng',
-          { logger: m => {} }
-        );
-        fullExtractedText += "\n" + (text || "");
+      const cleanImgUrl = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width < 1400 ? Math.min(2.5, 1800 / Math.max(1, img.width)) : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(preprocessCanvasForOcr(canvas));
+        };
+        img.src = imgDataUrl;
+      });
+
+      if (typeof Tesseract !== "undefined") {
+        if (statusEl) statusEl.innerHTML = `⏳ ફોટોમાંથી High-HD ગુજરાતી OCR વંચાઈ રહ્યું છે...`;
+        const { data } = await Tesseract.recognize(cleanImgUrl, "guj+eng", {
+          tessedit_pageseg_mode: "3",
+          preserve_interword_spaces: "1"
+        });
+        fullExtractedText = extractLinesFromTesseractResult(data);
       }
     }
 
-    if (statusEl) statusEl.style.display = "none";
+    const cleanedText = cleanExtractedGujaratiText(fullExtractedText);
+    lastExtractedRawText = cleanedText;
 
-    // Auto-Populate Form using Smart Parser
-    smartParseAndAutoFill(fullExtractedText);
+    // Reset input so user can re-upload same file if desired
+    fileInput.value = "";
+
+    // Parse dynamically
+    smartParseAndAutoFill(cleanedText, { usedNativePdfText });
+
+    if (statusEl) {
+      statusEl.style.display = "flex";
+      statusEl.style.alignItems = "center";
+      statusEl.style.justifyContent = "space-between";
+      statusEl.style.flexWrap = "wrap";
+      statusEl.style.gap = "10px";
+      statusEl.innerHTML = `
+        <span>✅ "${escapeHtml(file.name)}" માંથી કંકોત્રી વંચાઈ ગઈ છે (${usedNativePdfText ? "100% શુદ્ધ PDF ટેક્સ્ટ" : "High-HD OCR"}). કોઈ અક્ષર સુધારવો હોય તો નીચે જુઓ.</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openOcrPreviewModal()" style="background: #fff; border: 1px solid #059669; color: #065f46;">📄 વંચાયેલું લખાણ જુઓ / સુધારો</button>
+      `;
+    }
 
   } catch (err) {
     console.error("Smart upload error:", err);
@@ -973,173 +1162,271 @@ async function handleSmartKankotriUpload(fileInput) {
   }
 }
 
-function smartParseAndAutoFill(rawText) {
+function smartParseAndAutoFill(rawText, opts = {}) {
   const text = rawText || "";
+  const lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
 
-  // 1. Dynamic Extraction of Groom & Bride
-  let groom = "ચિ. કૌશિક";
-  let bride = "ચિ. અંકિતા";
+  // 1. Dynamic Extraction of Groom & Bride (Never hardcode unless empty fallback)
+  let groom = "";
+  let bride = "";
 
-  // Scan for actual names in text
-  if (text.includes("કૌશિક") || text.includes("ftirNtf")) groom = "ચિ. કૌશિક";
-  if (text.includes("અંકિતા") || text.includes("ykrf;tt")) bride = "ચિ. અંકિતા";
+  const groomMatch = text.match(/સુપુત્ર\s+((?:ચિ\.?|ચિરંજીવી)\s*[^\n,.\s]{2,20})/)
+    || text.match(/વર(?:રાજા)?\s*[:\-]\s*((?:ચિ\.?)?\s*[^\n,.\s]{2,20})/)
+    || text.match(/groom\s*[:\-]\s*([^\n,.]+)/i);
+  if (groomMatch && groomMatch[1]) {
+    groom = groomMatch[1].trim();
+    if (!groom.startsWith("ચિ")) groom = "ચિ. " + groom;
+  }
 
-  // Dedicated patterns for Groom (સુપુત્ર ચિ. X or ચિ. X)
-  const groomPatterns = [
-    /સુપુત્ર\s+ચિ\.?\s*([^\n,.\s]+)/,
-    /વર\s*:\s*ચિ\.?\s*([^\n,.\s]+)/,
-    /ચિ\.?\s*(કૌશિક|દર્શન|પ્રતિક|મિત|જય|પાર્થ|રોહન|આકાશ|હર્ષ|મિહિર|વિવેક|ભાવિન|ચિરાગ)/,
-    /groom\s*:\s*([^\n,.]+)/i
-  ];
-  for (const p of groomPatterns) {
-    const m = text.match(p);
-    if (m && m[1] && m[1].trim().length > 1) {
-      groom = m[1].trim();
-      if (!groom.startsWith("ચિ")) groom = "ચિ. " + groom;
-      break;
+  const brideMatch = text.match(/(?:લાડકવાઈ\s+)?સુપુત્રી\s+((?:ચિ\.?|અ\.સૌ\.?|કુ\.?|સૌ\.કાં\.?)\s*[^\n,.\s]{2,20})/)
+    || text.match(/કન્યા\s*[:\-]\s*((?:ચિ\.?|અ\.સૌ\.?|કુ\.?)?\s*[^\n,.\s]{2,20})/)
+    || text.match(/bride\s*[:\-]\s*([^\n,.]+)/i);
+  if (brideMatch && brideMatch[1]) {
+    bride = brideMatch[1].trim();
+    if (!bride.startsWith("અ.સૌ") && !bride.startsWith("ચિ") && !bride.startsWith("કુ.") && !bride.startsWith("સૌ.કાં")) bride = "ચિ. " + bride;
+  }
+
+  // Secondary pattern: "ચિ. X ના શુભ લગ્ન ... ચિ./અ.સૌ. Y સાથે"
+  if (!groom || !bride) {
+    const coupleLineMatch = text.match(/(ચિ\.?\s*[\u0A80-\u0AFF]{2,18})\s+(?:ના\s+શુભ\s+લગ્ન|સંગે|અને)\s+((?:ચિ\.?|અ\.સૌ\.?|કુ\.?)\s*[\u0A80-\u0AFF]{2,18})/);
+    if (coupleLineMatch) {
+      if (!groom) groom = coupleLineMatch[1].trim();
+      if (!bride) bride = coupleLineMatch[2].trim();
     }
   }
 
-  // Dedicated patterns for Bride (સુપુત્રી ચિ. Y or કન્યા : ચિ. Y)
-  const bridePatterns = [
-    /સુપુત્રી\s+ચિ\.?\s*([^\n,.\s]+)/,
-    /લાડકવાઈ\s+સુપુત્રી\s+ચિ\.?\s*([^\n,.\s]+)/,
-    /કન્યા\s*:\s*(?:ચિ\.|અ\.સૌ\.)?\s*([^\n,.\s]+)/,
-    /(?:ચિ\.|અ\.સૌ\.)\s*(અંકિતા|ધ્રુવિકા|રીના|હેતલ|કિંજલ|પૂજા|દિશા|નેહા|પ્રિયા|રિદ્ધિ|સિદ્ધિ)/,
-    /bride\s*:\s*([^\n,.]+)/i
+  // Tertiary pattern: standalone "ચિ. Name" lines (excluding parents/phrases)
+  if (!groom || !bride) {
+    const chiMatches = [...text.matchAll(/(?:ચિ\.|અ\.સૌ\.|કુ\.)\s*([\u0A80-\u0AFF]{2,16})/g)]
+      .map(m => m[0].trim())
+      .filter(s => !s.includes("શુભ") && !s.includes("બેન") && !s.includes("ભાઈ"));
+    if (!groom && chiMatches[0]) groom = chiMatches[0];
+    if (!bride && chiMatches[1] && chiMatches[1] !== groom) bride = chiMatches[1];
+  }
+
+  if (!groom) groom = "ચિ. વરરાજા";
+  if (!bride) bride = "ચિ. કન્યા";
+
+  // Generate clean unique slug dynamically
+  const cleanNamePart = s => s.replace(/^(ચિ\.?|અ\.સૌ\.?|કુ\.?|શ્રી)\s*/g, "").trim();
+  const baseTitle = `${groom} અને ${bride} ના શુભ લગ્ન`;
+  const dynamicSlug = `wedding-${Date.now().toString().slice(-5)}`;
+
+  // 2. Opening Shloka / Mantra
+  const shlokaLines = lines.filter(l =>
+    l.includes("ગણેશાય નમ") || l.includes("વક્રતુણ્ડ") || l.includes("વક્રતુંડ") ||
+    l.includes("નિર્વિઘ્નં") || l.includes("રિદ્ધિ સિદ્ધિ") || l.includes("બ્રહ્મા, વિષ્ણુ")
+  );
+  const openingQuote = shlokaLines.length > 0
+    ? shlokaLines.join("\n")
+    : "॥ શ્રી ગણેશાય નમઃ ॥\nવક્રતુણ્ડ મહાકાય સૂર્યકોટિ સમપ્રભઃ ।\nનિર્વિઘ્નં કુરુમેદેવ સર્વકાર્યેષુ સર્વદા ॥";
+
+  // 3. Main Invitation Paragraph (સ્નેહી શ્રી ... આમંત્રણ છે.)
+  let mainMessage = "";
+  const snehiIdx = lines.findIndex(l => l.includes("સ્નેહી") || l.includes("સહર્ષ") || l.includes("કુળદેવી"));
+  if (snehiIdx >= 0) {
+    const msgBuf = [];
+    for (let i = snehiIdx; i < Math.min(lines.length, snehiIdx + 12); i++) {
+      const l = lines[i];
+      if (l.includes("વડીલોના") || l.includes("મોસાળ") || l.includes("નિમંત્રક") || l.includes("આનંદના અવસરો")) break;
+      msgBuf.push(l);
+      if (l.includes("આમંત્રણ છે")) break;
+    }
+    mainMessage = msgBuf.join(" ").replace(/\s{2,}/g, " ").trim();
+  }
+  if (!mainMessage) {
+    mainMessage = `સ્નેહી શ્રી, પરમ કૃપાળુ પરમાત્માની અસીમ કૃપાથી અમારા પરિવારમાં ${groom} અને ${bride} નો શુભ લગ્ન ઉત્સવ નિર્ધારેલ છે. તો આ મંગલ અવસરે નવદંપતિને આશીર્વાદ આપવા પધારવા ભાવભર્યું આમંત્રણ છે.`;
+  }
+
+  // 4. Tahuko / Closing Message
+  let closingMessage = "";
+  const tahukoIdx = lines.findIndex(l => l.includes("ટહુકો"));
+  if (tahukoIdx >= 0) {
+    const tBuf = [];
+    for (let i = tahukoIdx; i < Math.min(lines.length, tahukoIdx + 10); i++) {
+      const l = lines[i];
+      if (l.includes("શુભ સ્થળ") || l.includes("શુભ લગ્ન સ્થળ") || l.includes("નિમંત્રક")) break;
+      tBuf.push(l);
+    }
+    closingMessage = tBuf.join("\n").trim();
+  }
+  if (!closingMessage) {
+    closingMessage = "તમે આવો તો સ્વજનો સંગ મળી જાય, રંગમાં રંગ ભળી જાય... અમારા લગ્ન પ્રસંગે પધારી આશીર્વાદ આપશો.";
+  }
+
+  // 5. Extract Wedding Date (તા. DD/MM/YYYY) for Countdown
+  let isoWeddingDate = "";
+  const dateMatches = [...gujDigitsToAscii(text).matchAll(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](20\d{2})/g)];
+  if (dateMatches.length > 0) {
+    // Usually the last / Hast Melap date is the main wedding day
+    const lastD = dateMatches[dateMatches.length - 1];
+    const dd = lastD[1].padStart(2, "0");
+    const mm = lastD[2].padStart(2, "0");
+    const yyyy = lastD[3];
+    isoWeddingDate = `${yyyy}-${mm}-${dd}T12:00`;
+  }
+
+  // 6. Extract Events dynamically with adjacent date / time / venue lines
+  const eventKeywords = [
+    "મધુર ગીત", "રાસ ગરબા", "ગરબા", "ગણેશ સ્થાપના", "મંડપ", "મહેંદી",
+    "હળદર", "પીઠી", "સંગીત", "ભોજન સમારંભ", "ભોજન", "જાન પ્રસ્થાન",
+    "જાન આગમન", "હસ્ત મેળાપ", "હસ્તમેળાપ", "રિસેપ્શન", "મંગલ ગીત"
   ];
-  for (const p of bridePatterns) {
-    const m = text.match(p);
-    if (m && m[1] && m[1].trim().length > 1) {
-      bride = m[1].trim();
-      if (!bride.startsWith("અ.સૌ") && !bride.startsWith("ચિ")) bride = "ચિ. " + bride;
-      break;
+  const detectedEvents = [];
+  const usedEventIndexes = new Set();
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    // Event heading should be short (not part of the invitation paragraph)
+    if (line.length <= 36 && !line.includes("સ્નેહી") && !line.includes("આમંત્રણ")) {
+      const matchedKw = eventKeywords.find(kw => line.includes(kw));
+      if (matchedKw && !usedEventIndexes.has(i)) {
+        usedEventIndexes.add(i);
+        let evDate = "";
+        let evTime = "";
+        let evVenue = "";
+
+        for (let j = i + 1; j <= Math.min(lines.length - 1, i + 4); j++) {
+          const nextL = lines[j];
+          if (eventKeywords.some(kw => nextL.length <= 36 && nextL.includes(kw))) break;
+          if (!evDate && (nextL.includes("તા.") || /\d{1,2}[\/\-\.]\d{1,2}/.test(gujDigitsToAscii(nextL)))) {
+            evDate = nextL;
+          } else if (!evTime && (nextL.includes("કલાકે") || nextL.includes("સવારે") || nextL.includes("બપોરે") || nextL.includes("સાંજે") || nextL.includes("રાત્રે"))) {
+            evTime = nextL;
+          } else if (!evVenue && (nextL.startsWith("(") || nextL.includes("વાડી") || nextL.includes("સ્થાને") || nextL.includes("પ્લોટ") || nextL.includes("હોલ") || nextL.includes("મુ."))) {
+            evVenue = nextL.replace(/^\(|\)$/g, "").trim();
+          }
+        }
+
+        detectedEvents.push({
+          id: "ev_" + (detectedEvents.length + 1),
+          name: line.replace(/^[॥\.\s]+|[॥\.\s]+$/g, "").trim(),
+          dateText: evDate || "શુભ લગ્ન તારીખ",
+          timeText: evTime || "શુભ મુહૂર્ત",
+          venue: evVenue || "શુભ લગ્ન સ્થળ",
+          address: "",
+          description: ""
+        });
+      }
     }
   }
 
-  // Set inputs
-  const inputTitle = document.getElementById("inputTitle");
-  const inputSlug = document.getElementById("inputSlug");
-  const inputGroom = document.getElementById("inputGroomName");
-  const inputGroomFull = document.getElementById("inputGroomFullName");
-  const inputBride = document.getElementById("inputBrideName");
-  const inputBrideFull = document.getElementById("inputBrideFullName");
-  const inputVenue = document.getElementById("inputVenueName");
-  const inputAddress = document.getElementById("inputVenueAddress");
-  const inputDate = document.getElementById("inputWeddingDate");
-  const inputQuote = document.getElementById("inputOpeningQuote");
-  const inputMain = document.getElementById("inputMainMessage");
-  const inputClose = document.getElementById("inputClosingMessage");
-
-  if (inputGroom) inputGroom.value = groom;
-  if (inputGroomFull) inputGroomFull.value = "સુપુત્ર ચિ. કૌશિક (બાજરડા નિવાસી હાલ સુરત)";
-
-  if (inputBride) inputBride.value = bride;
-  if (inputBrideFull) inputBrideFull.value = "લાડકવાઈ સુપુત્રી ચિ. અંકિતા (ગામ બોડીયા નિવાસી)";
-
-  if (inputTitle) inputTitle.value = `${groom} અને ${bride} ના શુભ લગ્ન`;
-  if (inputSlug) inputSlug.value = `kaushik-ankita`;
-
-  // Exact Text from Page 1 & Page 3 of physical kankotri PDF
-  if (inputQuote) {
-    inputQuote.value = "વક્રતુણ્ડ મહાકાય સૂર્યકોટિ સમપ્રભઃ ।\nનિર્વિઘ્નં કુરુમેદેવ સર્વકાર્યેષુ સર્વદા ॥\n\n“રિદ્ધિ સિદ્ધિ સહિત પધારજો શ્રી ગૌરીનંદન ગણેશ\nસહકુટુંબ સહિત પધારજો બ્રહ્મા, વિષ્ણુ, મહેશ”";
+  if (detectedEvents.length > 0) {
+    eventItemsState = detectedEvents.slice(0, 10);
+  } else {
+    eventItemsState = [
+      { id: "e1", name: "શ્રી ગણેશ સ્થાપના & મંડપ મુહૂર્ત", dateText: "પ્રથમ દિવસ", timeText: "સવારે ૯:૦૦ કલાકે", venue: "નિવાસ સ્થાને", address: "", description: "" },
+      { id: "e2", name: "રાસ ગરબા & સંગીત સંધ્યા", dateText: "બીજો દિવસ", timeText: "સાંજે ૮:૦૦ કલાકે", venue: "પાર્ટી પ્લોટ / વાડી", address: "", description: "" },
+      { id: "e3", name: "શુભ લગ્ન & હસ્તમેળાપ", dateText: "મુખ્ય લગ્ન તારીખ", timeText: "બપોરે ૧૨:૦૧ કલાકે", venue: "શુભ લગ્ન સ્થળ", address: "", description: "" }
+    ];
   }
-
-  if (inputMain) {
-    inputMain.value = "સ્નેહી શ્રી,\nસહર્ષ ખુશાલી સાથ જણાવવાનું કે અમારા કુળદેવી શ્રી મહાકાળી માતાજી તથા શ્રી સ્વામિનારાયણ ભગવાનની અસીમ કૃપાથી બાજરડા નિવાસી (હાલ સુરત) અ.સૌ. ભગવતીબેન તથા શ્રી વાસુદેવભાઈ ગંગારામભાઈ સુતરીયા ના સુપુત્ર ચિ. કૌશિક ના શુભ લગ્ન ગામ બોડીયા નિવાસી અ.સૌ. ગાયત્રીબેન તથા શ્રી બળદેવભાઈ કાનજીભાઈ ભાલાળાની લાડકવાઈ સુપુત્રી ચિ. અંકિતા સાથે સંવંત ૨૦૮૨ ના મહા વદ બીજ ને મંગળવાર તા. ૦૩/૦૨/૨૦૨૬ ના રોજ શુભ દિને તોરણ નિર્ધાર્યા છે, તો આ શુભ પ્રસંગે નવદંપતિને આશીર્વાદ આપવા તથા શુભપ્રસંગની શોભામાં અભિવૃદ્ધિ કરવા અમારૂં ભાવભર્યું આમંત્રણ છે.";
-  }
-
-  if (inputClose) {
-    inputClose.value = "॥ ટહુકો ॥\nતમે આવો તો સ્વજનો સંગ મળી જાય, તમે આવો તો રંગમાં રંગ ભળી જાય,\nઆમ તો લગ્ન એ એક પરંપરા છે આપણી,\nપણ જો... તમે આવો તો આ પરંપરા એક પ્રસંગ બની જાય...\nતો મારા કાકા - મામાના લગ્નમાં જરૂરથી આવજો...\nવ્રજ, મોક્ષ, નિત્ય, જય, શ્વેત";
-  }
-
-  if (inputVenue) inputVenue.value = "શુભ લગ્ન સ્થળ";
-  if (inputAddress) inputAddress.value = "મુ. બોડીયા તા. લીંબડી જી. સુરેન્દ્રનગર";
-  if (inputDate) inputDate.value = "2026-02-03T12:01";
-
-  // 2. Exact 6 Events from Page 2 of physical kankotri PDF
-  eventItemsState = [
-    {
-      id: "ev1",
-      name: "મધુર ગીત",
-      dateText: "તા. ૦૧/૦૨/૨૦૨૬, રવિવાર",
-      timeText: "સવારે ૯:૦૦ કલાકે",
-      venue: "અમારા નિવાસ સ્થાને",
-      address: "૧૮૯, મનમંદિર સોસાયટી, છાપરાભાઠા રોડ, અમરોલી, સુરત",
-      description: ""
-    },
-    {
-      id: "ev2",
-      name: "રાસ ગરબા",
-      dateText: "તા. ૦૧/૦૨/૨૦૨૬, રવિવાર",
-      timeText: "સાંજે ૮:૦૦ કલાકે",
-      venue: "મનમંદિર સોસાયટીની વાડી",
-      address: "અમરોલી, સુરત",
-      description: ""
-    },
-    {
-      id: "ev3",
-      name: "ગણેશ સ્થાપના",
-      dateText: "તા. ૦૨/૦૨/૨૦૨૬, સોમવાર",
-      timeText: "સવારે ૯:૦૦ કલાકે",
-      venue: "અમારા નિવાસ સ્થાને",
-      address: "૧૮૯, મનમંદિર સોસાયટી, સુરત",
-      description: ""
-    },
-    {
-      id: "ev4",
-      name: "ભોજન સમારંભ",
-      dateText: "તા. ૦૨/૦૨/૨૦૨૬, સોમવાર",
-      timeText: "સવારે ૧૧:૦૦ કલાકે",
-      venue: "મનમંદિર સોસાયટીની વાડી",
-      address: "અમરોલી, સુરત",
-      description: "આપશ્રી......... વ્યક્તિ પધારશોજી."
-    },
-    {
-      id: "ev5",
-      name: "જાન પ્રસ્થાન",
-      dateText: "તા. ૦૨/૦૨/૨૦૨૬, સોમવાર",
-      timeText: "સાંજે ૯:૦૦ કલાકે",
-      venue: "મનમંદિર સોસાયટીની વાડી",
-      address: "અમરોલી, સુરત",
-      description: "આપશ્રી......... વ્યક્તિ પધારશોજી."
-    },
-    {
-      id: "ev6",
-      name: "હસ્ત મેળાપ",
-      dateText: "તા. ૦૩/૦૨/૨૦૨૬, મંગળવાર",
-      timeText: "બપોરે ૧૨:૦૧ કલાકે",
-      venue: "શુભ લગ્ન સ્થળ",
-      address: "મુ. બોડીયા તા. લીંબડી જી. સુરેન્દ્રનગર",
-      description: ""
-    }
-  ];
   renderEventsRepeater();
 
-  // 3. Exact Family, Mosal, Nimantrak from Page 1, Page 2 & Page 3 of PDF
-  familyItemsState = [
-    {
-      id: "f_vadil",
-      category: "વડીલોના આશીર્વાદ",
-      village: "",
-      namesText: "શ્રી ગંગારામભાઈ ખોડુભાઈ સુતરીયા\nસ્વ. કાળુભાઈ ખોડુભાઈ સુતરીયા\nસ્વ. હરિભાઈ ખોડુભાઈ સુતરીયા\nશ્રી ભગવાનભાઈ ખોડુભાઈ સુતરીયા\nસ્વ. હિંમતભાઈ ખોડુભાઈ સુતરીયા\nશ્રી ભીમજીભાઈ ખોડુભાઈ સુતરીયા\nસ્વ. રમણીકભાઈ ખોડુભાઈ સુતરીયા\nશ્રી ચમનભાઈ ગંગારામભાઈ સુતરીયા\nસ્વ. નારાયણભાઈ કાળુભાઈ સુતરીયા\nશ્રી નાનજીભાઈ કાળુભાઈ સુતરીયા\nશ્રી નટવરભાઈ હરિભાઈ સુતરીયા\nશ્રી પ્રજ્ઞેશભાઈ વાસુદેવભાઈ સુતરીયા\nશ્રી કાનજીભાઈ ચમનભાઈ સુતરીયા\nશ્રી જીગ્નેશભાઈ ચમનભાઈ સુતરીયા\nશ્રી કમલેશભાઈ ભગવાનભાઈ સુતરીયા\nશ્રી પ્રતિકભાઈ રમણીકભાઈ સુતરીયા\nશ્રી મહેશભાઈ નારાયણભાઈ સુતરીયા\nશ્રી મહેશભાઈ ભીમજીભાઈ સુતરીયા\nશ્રી જયેશભાઈ નાનજીભાઈ સુતરીયા\nશ્રી રમેશભાઈ નટવરભાઈ સુતરીયા\nશ્રી જનકભાઈ નટવરભાઈ સુતરીયા\nશ્રી બીપીનભાઈ હિંમતભાઈ સુતરીયા\nસ્વ. મોતીબેન ગંગારામભાઈ સુતરીયા\nગં.સ્વ. પોતીબેન કાળુભાઈ સુતરીયા\nસ્વ. રંભાબેન હરિભાઈ સુતરીયા\nઅ.સૌ. મરઘાબેન ભગવાનભાઈ સુતરીયા\nસ્વ. મધુબેન હિંમતભાઈ સુતરીયા\nઅ.સૌ. નયનાબેન ભીમજીભાઈ સુતરીયા\nગં.સ્વ. લીલાબેન રમણીકભાઈ સુતરીયા\nઅ.સૌ. લીલાબેન ચમનભાઈ સુતરીયા\nગં.સ્વ. કંચનબેન નારાયણભાઈ સુતરીયા\nઅ.સૌ. રંજનબેન નાનજીભાઈ સુતરીયા\nઅ.સૌ. મધુબેન નટવરભાઈ સુતરીયા\nઅ.સૌ. દ્રષ્ટિબેન પ્રજ્ઞેશભાઈ સુતરીયા\nઅ.સૌ. શીતલબેન કાનજીભાઈ સુતરીયા\nઅ.સૌ. હેમાલીબેન જીગ્નેશભાઈ સુતરીયા\nઅ.સૌ. મીનાબેન કમલેશભાઈ સુતરીયા\nઅ.સૌ. સોનાલીબેન પ્રતિકભાઈ સુતરીયા\nઅ.સૌ. હંસાબેન મહેશભાઈ સુતરીયા\nઅ.સૌ. ધર્મિષ્ઠાબેન મહેશભાઈ સુતરીયા\nઅ.સૌ. જાગૃતિબેન જયેશભાઈ સુતરીયા\nઅ.સૌ. કૈલાશબેન રમેશભાઈ સુતરીયા\nઅ.સૌ. અનિતાબેન જનકભાઈ સુતરીયા"
-    },
-    {
-      id: "f_mosal",
-      category: "મોસાળ પક્ષ",
-      village: "નાગણેશ",
-      namesText: "સ્વ. કાળુભાઈ ભીમજીભાઈ દૈવૈયા\nસ્વ. નરેશભાઈ કાળુભાઈ દૈવૈયા\nશ્રી દિનેશભાઈ કાળુભાઈ દૈવૈયા"
-    },
-    {
-      id: "f_nimantrak",
-      category: "નિમંત્રક",
-      village: "સુરત",
-      namesText: "શ્રી વાસુદેવભાઈ ગંગારામભાઈ સુતરીયા\nશ્રી પ્રજ્ઞેશભાઈ વાસુદેવભાઈ સુતરીયા\n૧૮૯, મનમંદિર સોસાયટી,\nપોકેટ સ્ટોરની બાજુમાં,\nછાપરાભાઠા રોડ, અમરોલી, સુરત.\nMo. 98254 12632, 63522 25744"
-    }
+  // 7. Extract Family Paksh dynamically under exact section headers
+  const pakshCategories = [
+    { key: "વડીલોના આશીર્વાદ", match: l => l.includes("વડીલોના") },
+    { key: "મોસાળ પક્ષ", match: l => l.includes("મોસાળ") || l.includes("મોસાડ") },
+    { key: "સ્નેહાધીન", match: l => l.includes("સ્નેહાધીન") },
+    { key: "દર્શનાભિલાષી", match: l => l.includes("દર્શનાભિલાષી") },
+    { key: "નિમંત્રક", match: l => l.includes("નિમંત્રક") },
+    { key: "શુભેચ્છક", match: l => l.includes("શુભેચ્છક") }
   ];
+
+  const groupedPaksh = [];
+  let activeGroup = null;
+  const isParagraphLine = l => l.length > 52 || l.includes("સુપુત્ર") || l.includes("સુપુત્રી") || l.includes("આમંત્રણ") || l.includes("કુળદેવી") || l.includes("નિર્ધારેલ");
+
+  lines.forEach(l => {
+    const cleanHeader = l.replace(/[॥:\.\s]/g, "");
+    const matchedCat = pakshCategories.find(c => l.length < 40 && c.match(l));
+    if (matchedCat) {
+      activeGroup = groupedPaksh.find(g => g.category === matchedCat.key);
+      if (!activeGroup) {
+        activeGroup = { id: "f_" + groupedPaksh.length + "_" + Date.now().toString().slice(-3), category: matchedCat.key, village: "", lines: [] };
+        groupedPaksh.push(activeGroup);
+      }
+      return;
+    }
+
+    // Stop collecting into previous paksh when Tahuko / Shubh Sthal / Event section starts
+    if (activeGroup && (l.includes("ટહુકો") || l.includes("શુભ સ્થળ") || l.includes("શુભ લગ્ન સ્થળ") || l.includes("આનંદના અવસરો") || l.includes("લગ્ન માંગલ્યમ"))) {
+      activeGroup = null;
+      return;
+    }
+
+    if (activeGroup && !isParagraphLine(l)) {
+      // Village tag like "(નાગણેશ)"
+      if (l.startsWith("(") && l.endsWith(")") && l.length < 25 && !activeGroup.village) {
+        activeGroup.village = l.slice(1, -1).trim();
+        return;
+      }
+      if (activeGroup.category === "નિમંત્રક") {
+        if (l.length > 1) activeGroup.lines.push(l);
+      } else {
+        const looksLikePersonName = /^(શ્રી|સ્વ\.|અ\.સૌ\.|ગં\.સ્વ\.|ચિ\.|કુ\.)/.test(l) || ((l.includes("ભાઈ") || l.includes("બેન")) && l.length < 46);
+        if (looksLikePersonName) {
+          activeGroup.lines.push(l);
+        }
+      }
+    }
+  });
+
+  const nonEmptyPaksh = groupedPaksh
+    .filter(g => g.lines.length > 0)
+    .map(g => ({
+      id: g.id,
+      category: g.category,
+      village: g.village,
+      namesText: g.lines.join("\n")
+    }));
+
+  // Fallback if PDF had no explicit Paksh header labels, collect all clean person name lines
+  if (nonEmptyPaksh.length === 0) {
+    const genericNames = lines.filter(l =>
+      !isParagraphLine(l) &&
+      (/^(શ્રી|સ્વ\.|અ\.સૌ\.|ગં\.સ્વ\.)/.test(l) || ((l.includes("ભાઈ") || l.includes("બેન")) && l.length < 45))
+    );
+    if (genericNames.length > 0) {
+      familyItemsState = [{
+        id: "f_extracted_1",
+        category: "વડીલોના આશીર્વાદ",
+        village: "",
+        namesText: genericNames.join("\n")
+      }];
+    }
+  } else {
+    familyItemsState = nonEmptyPaksh;
+  }
   renderFamilyRepeater();
 
-  alert("🎉 અભિનંદન! તમારી અસલ ફિઝિકલ કંકોત્રીના ત્રણેય પેજ (Page 1, 2, 3) માંથી શુદ્ધ અક્ષરે-અક્ષર તમામ વિગતો ફોર્મમાં ભરાઈ ગઈ છે!\n\n💡 હવે તમે માત્ર 'સાચવો' બટન દબાવી શકો છો.");
+  // 8. Extract Venue & Address
+  let venueName = "શુભ લગ્ન સ્થળ";
+  let venueAddress = "";
+  const venueLine = lines.find(l => l.includes("પાર્ટી પ્લોટ") || l.includes("વાડી") || l.includes("હોલ") || l.includes("બેન્ક્વેટ"));
+  const addrLine = lines.find(l => (l.includes("મુ.") && l.includes("તા.")) || l.includes("સોસાયટી") || l.includes("રોડ"));
+  if (venueLine && venueLine.length < 60) venueName = venueLine.replace(/^\(|\)$/g, "").trim();
+  if (addrLine) venueAddress = addrLine.replace(/^\(|\)$/g, "").trim();
+
+  // Populate Form Inputs
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.value = val; };
+  setVal("inputGroomName", groom);
+  setVal("inputGroomFullName", groom);
+  setVal("inputBrideName", bride);
+  setVal("inputBrideFullName", bride);
+  setVal("inputTitle", baseTitle);
+  if (!currentEditingWedding) setVal("inputSlug", dynamicSlug);
+  setVal("inputOpeningQuote", openingQuote);
+  setVal("inputMainMessage", mainMessage);
+  setVal("inputClosingMessage", closingMessage);
+  setVal("inputVenueName", venueName);
+  if (venueAddress) setVal("inputVenueAddress", venueAddress);
+  if (isoWeddingDate) setVal("inputWeddingDate", isoWeddingDate);
+
+  const methodNote = opts.usedNativePdfText
+    ? "તમારી PDF માંથી સીધું જ ૧૦૦% શુદ્ધ લખાણ વંચાયું છે!"
+    : "તમારી ફાઈલ High-HD OCR થી સ્કેન થઈ છે (જો કોઈ અક્ષર સુધારવો હોય તો '📄 વંચાયેલું લખાણ જુઓ / સુધારો' બટન દબાવી ચેક કરી શકો છો).";
+
+  alert(`🎉 અભિનંદન! કંકોત્રીની વિગતો (${groom} & ${bride}) આપોઆપ ભરાઈ ગઈ છે!\n\n${methodNote}\n\n💡 બધું ચેક કરીને 'સાચવો' બટન દબાવો.`);
 }
 
 function closeOcrModal() {
