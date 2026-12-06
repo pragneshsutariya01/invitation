@@ -1056,63 +1056,99 @@ function extractLinesFromPdfTextContent(textContent, pageWidth = 600) {
 
 function extractLinesFromTesseractResult(data, imageWidth = 1000) {
   if (!data) return { flatText: "", leftColText: "", rightColText: "", rowPairs: [], midX: imageWidth * 0.48 };
-  const lines = data.lines || [];
-  if (lines.length === 0) return { flatText: data.text || "", leftColText: "", rightColText: "", rowPairs: [], midX: imageWidth * 0.48 };
 
-  const flatLines = [];
-  const rowPairs = [];
+  // Gather ALL words with bounding boxes (from data.words or data.lines) and group strictly by visual Y coordinate!
+  // This prevents Tesseract PSM-3 multi-column block reordering from putting right-column names at the bottom.
+  let allWords = [];
+  if (Array.isArray(data.words) && data.words.length > 0) {
+    allWords = data.words.filter(w => w.text && w.text.trim() && w.bbox);
+  } else if (Array.isArray(data.lines) && data.lines.length > 0) {
+    data.lines.forEach(l => {
+      if (Array.isArray(l.words) && l.words.length > 0) {
+        l.words.forEach(w => { if (w.text && w.text.trim() && w.bbox) allWords.push(w); });
+      }
+    });
+  }
 
-  lines.forEach(line => {
-    const words = (line.words || []).filter(w => w.text && w.text.trim());
-    if (words.length === 0) {
+  if (allWords.length === 0) {
+    const lines = data.lines || [];
+    if (lines.length === 0) return { flatText: data.text || "", leftColText: "", rightColText: "", rowPairs: [], midX: imageWidth * 0.48 };
+    const flatLines = [];
+    const rowPairs = [];
+    lines.forEach(line => {
       if (line.text && line.text.trim()) {
         const txt = line.text.trim();
         flatLines.push(txt);
-        const x0 = line.bbox ? line.bbox.x0 : 0;
-        const x1 = line.bbox ? line.bbox.x1 : imageWidth;
-        rowPairs.push({ y: line.bbox ? line.bbox.y0 : 0, segments: [{ x: x0, endX: x1, text: txt }] });
+        rowPairs.push({ y: line.bbox ? line.bbox.y0 : 0, segments: [{ x: line.bbox ? line.bbox.x0 : 0, endX: line.bbox ? line.bbox.x1 : imageWidth, text: txt }] });
       }
-      return;
+    });
+    return { flatText: flatLines.join("\n"), leftColText: "", rightColText: "", rowPairs, midX: imageWidth * 0.48 };
+  }
+
+  const rows = [];
+  allWords.forEach(w => {
+    const y0 = w.bbox.y0, y1 = w.bbox.y1;
+    const cy = (y0 + y1) / 2;
+    const h = Math.max(12, y1 - y0);
+    const tol = Math.max(10, h * 0.52);
+    let row = rows.find(r => Math.abs(r.y - cy) <= Math.max(r.tol, tol));
+    if (!row) {
+      row = { y: cy, tol, hSum: h, count: 1, words: [] };
+      rows.push(row);
+    } else {
+      row.y = (row.y * row.count + cy) / (row.count + 1);
+      row.hSum += h;
+      row.count += 1;
+      row.tol = Math.max(10, (row.hSum / row.count) * 0.52);
     }
+    row.words.push(w);
+  });
 
-    const lineHeight = line.bbox ? Math.max(12, line.bbox.y1 - line.bbox.y0) : 24;
+  rows.sort((a, b) => a.y - b.y);
+
+  const flatLines = [];
+  const rowPairs = [];
+  const midX = imageWidth * 0.48;
+
+  rows.forEach(row => {
+    row.words.sort((a, b) => a.bbox.x0 - b.bbox.x0);
+    const lineHeight = Math.max(14, row.hSum / row.count);
     const segments = [];
-    let segText = words[0].text;
-    let segX0 = words[0].bbox ? words[0].bbox.x0 : 0;
-    let prevX1 = words[0].bbox ? words[0].bbox.x1 : 0;
+    let segText = row.words[0].text.trim();
+    let segX0 = row.words[0].bbox.x0;
+    let prevX1 = row.words[0].bbox.x1;
 
-    for (let i = 1; i < words.length; i++) {
-      const w = words[i];
-      const x0 = w.bbox ? w.bbox.x0 : prevX1;
-      const x1 = w.bbox ? w.bbox.x1 : prevX1;
-      const crossingMid = prevX1 < imageWidth * 0.5 && x0 > imageWidth * 0.42;
-      const gapThreshold = crossingMid ? Math.max(22, lineHeight * 1.1) : lineHeight * 1.65;
+    for (let i = 1; i < row.words.length; i++) {
+      const w = row.words[i];
+      const x0 = w.bbox.x0;
+      const x1 = w.bbox.x1;
+      const crossingMid = prevX1 < imageWidth * 0.52 && x0 > imageWidth * 0.40;
+      const gapThreshold = crossingMid ? Math.max(18, lineHeight * 1.05) : Math.max(24, lineHeight * 1.85);
       if ((x0 - prevX1) > gapThreshold) {
         if (segText.trim()) segments.push({ x: segX0, endX: prevX1, text: segText.trim() });
-        segText = w.text;
+        segText = w.text.trim();
         segX0 = x0;
       } else {
-        segText += " " + w.text;
+        segText += " " + w.text.trim();
       }
       prevX1 = Math.max(prevX1, x1);
     }
     if (segText.trim()) segments.push({ x: segX0, endX: prevX1, text: segText.trim() });
 
     if (segments.length > 0) {
-      rowPairs.push({ y: line.bbox ? line.bbox.y0 : 0, segments });
+      rowPairs.push({ y: row.y, segments });
       segments.forEach(s => flatLines.push(s.text));
     }
   });
 
-  const midX = imageWidth * 0.48;
   const leftLines = [];
   const rightLines = [];
   rowPairs.forEach(rp => {
     if (rp.segments.length >= 2) {
-      rp.segments.forEach(s => {
-        if ((s.x + s.endX) / 2 < midX) leftLines.push(s.text);
-        else rightLines.push(s.text);
-      });
+      const leftTxt = rp.segments.filter(s => (s.x + s.endX) / 2 < midX).map(s => s.text).join(" ").trim();
+      const rightTxt = rp.segments.filter(s => (s.x + s.endX) / 2 >= midX).map(s => s.text).join(" ").trim();
+      if (leftTxt) leftLines.push(leftTxt);
+      if (rightTxt) rightLines.push(rightTxt);
     } else if (rp.segments.length === 1) {
       const s = rp.segments[0];
       if ((s.endX - s.x) <= imageWidth * 0.55) {
@@ -1183,7 +1219,8 @@ function isCleanNativeGujaratiPdfText(text) {
 async function createBestGujaratiOcrRunner() {
   const langPath = "https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best";
   if (typeof Tesseract.createWorker === "function") {
-    const worker = await Tesseract.createWorker("guj+eng", 1, { langPath });
+    // Use pure Gujarati Best-LSTM ("guj") to prevent Latin hallucinations like "Eda" on Gujarati surnames
+    const worker = await Tesseract.createWorker("guj", 1, { langPath });
     if (typeof worker.setParameters === "function") {
       await worker.setParameters({
         tessedit_pageseg_mode: "3",
@@ -1196,7 +1233,7 @@ async function createBestGujaratiOcrRunner() {
     };
   }
   return {
-    recognize: (img) => Tesseract.recognize(img, "guj+eng", { langPath }),
+    recognize: (img) => Tesseract.recognize(img, "guj", { langPath }),
     terminate: async () => {}
   };
 }
@@ -1798,14 +1835,14 @@ function smartParseAndAutoFill(rawText, opts = {}) {
           return;
         }
 
-        const leftSeg = segs.find(s => (s.x + s.endX) / 2 < midX);
-        const rightSeg = segs.find(s => (s.x + s.endX) / 2 >= midX);
-        if (leftSeg && rightSeg) {
-          activeGroup.lines.push(`${leftSeg.text} ||| ${rightSeg.text}`);
-        } else if (leftSeg) {
-          activeGroup.lines.push(`${leftSeg.text} ||| `);
-        } else if (rightSeg) {
-          activeGroup.lines.push(` ||| ${rightSeg.text}`);
+        const leftText = segs.filter(s => (s.x + s.endX) / 2 < midX).map(s => s.text).join(" ").trim();
+        const rightText = segs.filter(s => (s.x + s.endX) / 2 >= midX).map(s => s.text).join(" ").trim();
+        if (leftText && rightText) {
+          activeGroup.lines.push(`${leftText} ||| ${rightText}`);
+        } else if (leftText) {
+          activeGroup.lines.push(`${leftText} ||| `);
+        } else if (rightText) {
+          activeGroup.lines.push(` ||| ${rightText}`);
         }
       });
     });
