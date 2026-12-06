@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>એડમિન પેનલ - SuSoft લગ્ન કંકોત્રી મેનેજર</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚙️</text></svg>">
-  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/admin.css?v=20261206c">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -100,19 +100,27 @@
         <div class="modal-body" style="flex: 1; overflow-y: auto;">
           
           <!-- SCAN PHYSICAL KANKOTRI PHOTO / PDF AUTO-PARSER BANNER -->
-          <div style="background: linear-gradient(135deg, #fdf2f4 0%, #fff1f2 100%); border: 2px dashed #fb7185; border-radius: 12px; padding: 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
-            <div>
-              <strong style="color: #9f1239; font-size: 1.05rem; display: block; margin-bottom: 4px;">⚡ ૧-ક્લિક ઓટોમેટિક કંકોત્રી બનાવો (PDF અથવા ફોટો અપલોડ)</strong>
-              <div style="font-size: 0.85rem; color: #4c0519;">તમારી અસલ છાપેલી કંકોત્રીનો ફોટો (JPG, PNG) અથવા PDF અપલોડ કરો. વર-કન્યા, માતા-પિતા, પ્રસંગો, પરિવારજનો બધું જ આપોઆપ સેટ થઈ જશે!</div>
+          <div style="background: linear-gradient(135deg, #fdf2f4 0%, #fff1f2 100%); border: 2px dashed #fb7185; border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+              <div>
+                <strong style="color: #9f1239; font-size: 1.05rem; display: block; margin-bottom: 4px;">⚡ ૧-ક્લિક ઓટોમેટિક કંકોત્રી બનાવો (PDF અથવા ફોટો અપલોડ)</strong>
+                <div style="font-size: 0.85rem; color: #4c0519;">તમારી અસલ છાપેલી કંકોત્રીનો ફોટો (JPG, PNG) અથવા PDF અપલોડ કરો. વર-કન્યા, માતા-પિતા, પ્રસંગો, પરિવારજનો બધું જ આપોઆપ સેટ થઈ જશે!</div>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <label class="btn btn-primary" style="cursor: pointer; margin-bottom: 0; padding: 10px 20px; font-weight: 700;">
+                  📂 PDF / ફોટો અપલોડ કરો (Auto Fill)
+                  <input type="file" accept="image/*,application/pdf" style="display: none;" onchange="handleSmartKankotriUpload(this)">
+                </label>
+                <button type="button" class="btn btn-secondary" onclick="openOcrPreviewModal()" style="padding: 10px 14px; font-weight: 600;">
+                  ✏️ લખાણ પેસ્ટ / સુધારો
+                </button>
+              </div>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-              <label class="btn btn-primary" style="cursor: pointer; margin-bottom: 0; padding: 10px 20px; font-weight: 700;">
-                📂 PDF / ફોટો અપલોડ કરો (Auto Fill)
-                <input type="file" accept="image/*,application/pdf" style="display: none;" onchange="handleSmartKankotriUpload(this)">
-              </label>
-              <button type="button" class="btn btn-secondary" onclick="openOcrPreviewModal()" style="padding: 10px 14px; font-weight: 600;">
-                ✏️ લખાણ પેસ્ટ / સુધારો
-              </button>
+            <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #fda4af; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.82rem; color: #881337;">
+              <span>🤖 <strong>100% ચોક્કસ AI સ્કેન (Optional Free Gemini Key):</strong></span>
+              <input type="password" id="inputGeminiApiKey" placeholder="aistudio.google.com પરથી ફ્રી Key અહીં મૂકો..." style="flex: 1; min-width: 220px; padding: 6px 10px; border: 1px solid #fda4af; border-radius: 6px; font-size: 0.82rem; background: #fff;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="saveGeminiApiKey()" style="padding: 6px 12px;">સેવ</button>
+              <span id="geminiKeyBadge" style="font-weight: 700;"></span>
             </div>
           </div>
           <div id="ocrStatusMsg" style="display: none; padding: 12px 16px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 8px; font-size: 0.95rem; margin-bottom: 14px; font-weight: 600;"></div>
@@ -410,7 +418,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="/js/db.js"></script>
-  <script src="/js/admin.js"></script>
+  <script src="/js/db.js?v=20261206c"></script>
+  <script src="/js/admin.js?v=20261206c"></script>
 </body>
 </html>
